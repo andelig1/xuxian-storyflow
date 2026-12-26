@@ -1,6 +1,6 @@
 const {chromium}=require('playwright')
 ;(async()=>{let b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});try{for(let m of [false,true]){
-let p=await b.newPage({viewport:m?{width:390,height:844}:{width:1366,height:866},hasTouch:m,isMobile:m})
+let p=await b.newPage({viewport:m?{width:340,height:844}:{width:1366,height:866},hasTouch:m,isMobile:m})
 p.on('pageerror',e=>console.error(e));await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href);await p.screenshot({path:m?'phone.png':'pc.png'});console.log(await p.evaluate(()=>{validate(db);return document.querySelectorAll('.node').length}))
 const hit=async s=>p.locator(s).first()[m?'tap':'click']({timeout:2000}),fill=(s,t)=>p.fill('#'+s,t,{timeout:2000}),ok=()=>hit('#form .primary'),assert=require('assert')
 p.setDefaultTimeout(2500)
@@ -9,6 +9,41 @@ const hold=async sel=>{let a=await p.locator(sel).boundingBox(),x=a.x+a.width/2,
 if(!m){await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(600);await p.mouse.up()}
 else{let c=await p.context().newCDPSession(p);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await p.waitForTimeout(630);await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}}
 assert.equal(await p.locator('.create:visible').count(),m?0:4)
+const dragItem=async(from,to)=>{
+ if(m)await hit('[title=目录]')
+ const item=p.locator(from).first();await item.scrollIntoViewIfNeeded()
+ const a=await item.boundingBox(),b=await p.locator(to).boundingBox()
+ const x=a.x+a.width/2,y=a.y+a.height/2,u=b.x+b.width/2,v=b.y+b.height/2
+ if(m){
+ let c=await p.context().newCDPSession(p)
+ let touch=(type,points)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:points})
+ await touch('touchStart',[{x,y}]);await p.waitForTimeout(520)
+ await touch('touchMove',[{x:u,y:v}]);await p.waitForTimeout(60)
+ assert.equal(await p.locator('.dropTarget').count(),1);await touch('touchEnd',[]);await c.detach()
+ }else{
+ await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(520);await p.mouse.move(u,v,{steps:6});await p.mouse.up()
+ }
+ await p.waitForTimeout(80)
+}
+assert.equal((await p.innerText('#tools')).trim(),'')
+if(!m){await p.locator('#n-c').click({button:'right'});assert.equal(await p.locator('#cardFloat button').count(),2);assert.equal(await p.innerText('#cardFloat'),'');await p.keyboard.press('Escape')}
+await dragItem('[data-pick=board][data-item=h]','#n-d')
+assert.equal(await p.locator('#n-d .jump').count(),1)
+await hit('[title=撤销]')
+await dragItem('[data-pick=story][data-item=c]','#n-d')
+await hit('#n-d .detailBtn');await fill('detail','共享文本');await ok()
+await hit('#n-c .detailBtn');assert.equal(await p.inputValue('#detail'),'共享文本');await hit('h2+button')
+await hit('[title=撤销]');await hit('[title=撤销]')
+if(m)await hit('[title=目录]')
+await hit('[title=新建文本]');await fill('docName','草稿');await fill('detail','第一稿');await ok()
+if(m)await hit('aside .brand button')
+await dragItem('[data-pick=doc]','#n-d')
+assert.equal(await p.locator('#n-d .detailBtn').count(),1)
+await hit('#n-d .detailBtn');assert.equal(await p.inputValue('#detail'),'第一稿');await hit('#unlink')
+await hit('[title=撤销]');await hit('[title=撤销]');await hit('[title=撤销]')
+console.log('directory drag verified',m)
+
+
 await hit('.toggle');await hit('#n-c .title');assert.equal(await p.locator('dialog[open]').count(),0);await hit('.toggle')
 await hit('[title=设置]');assert(!await p.locator('#exportProject').count());await hit('button:has-text("使用教程")');await hit('h2+button')
 await create('备注');assert.equal(await p.inputValue('#type'),'note');await hit('h2+button')

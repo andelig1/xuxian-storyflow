@@ -17,13 +17,20 @@ body.plain #stage{background-image:none}body.large .node .body{font-size:18px}bo
 .tools .compact{display:none}.tools .create,.tools .toggle{width:auto;padding:0 11px;font-size:13px}
 #cardOptions{right:0;top:calc(100% + 8px);display:grid;grid-template-columns:1fr 1fr;width:205px}
 #cardOptions button{width:auto;height:44px}#cardOptions[hidden]{display:none}
-@container(max-width:565px){.tools .create{display:none}.tools .compact{display:inline-flex;width:auto;padding:0 12px}}
+@container(max-width:345px){.tools .create{display:none}.tools .compact{display:inline-flex;width:auto;padding:0 12px}}
 @media(max-width:760px){#cardOptions{top:auto;bottom:calc(100% + 8px)}}
 .detailBtn{position:absolute;right:-9px;top:-12px;background:var(--fill);border:1.5px solid var(--stroke);color:var(--ink);box-shadow:0 2px 4px #2222;border-radius:12px;width:38px;height:38px}.detailBtn:hover{background:var(--fill);filter:brightness(.95)}.hex .detailBtn{right:4px}.node{-webkit-touch-callout:none;-webkit-user-select:none}
 #texts{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.textItem small{display:block;font-weight:400}.textItem{height:auto!important;min-height:44px}
 #detail{height:38dvh;min-height:130px;line-height:1.8}
+#tools button,#cardOptions button,#cardFloat button{width:44px;height:44px;padding:0}#cardOptions{width:auto}#cardFloat{position:fixed;z-index:10;box-shadow:0 5px 20px #211a2930;color:var(--red)}
+#cardFloat svg{width:21px;height:21px}
+[data-pick]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+#ghost{position:fixed;pointer-events:none;z-index:30;transform:translate(-50%,-125%);padding:8px 14px;border-radius:10px;color:white;background:#39373c;max-width:60vw;box-shadow:0 3px 10px #0002}
+.node.dropTarget{outline:3px solid var(--red);outline-offset:5px;border-radius:14px}
+body.picking{cursor:grabbing;user-select:none}
+@media(max-width:760px){body.picking aside,body.picking #shade{visibility:hidden;pointer-events:none}}
 </style>
-<body><div id="app"><div id="shade" onclick="drawer(false)"></div><aside><div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#db5341"/><path d="M10 9v10q0 7 7 7h8M10 18h7q8 0 8-8" fill="none" stroke="white" stroke-width="2.5"/><g fill="white"><circle cx="10" cy="9" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="25" cy="26" r="3"/></g></svg>叙线<span class="grow"></span><button class="mobile" onclick="drawer(false)" data-i="close"></button></div><div id="tabs" class="tabs"></div><div id="bar" class="bar"></div><div id="tree" class="grow"></div><footer><button id="projectSwitch" onclick="files()" title="切换项目" class="grow" data-i="box"><span class="grow cut"><small>当前项目</small><strong class="cut" id="projectName"></strong></span><span id="switchIcon"></span></button><button title="项目导入导出" onclick="files()" data-i="more"></button><small id="saved"></small></footer></aside>
+<body><div id="app"><div id="shade" onclick="drawer(false)"></div><aside><div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#db5341"/><path d="M10 9v10q0 7 7 7h8M10 18h7q8 0 8-8" fill="none" stroke="white" stroke-width="2.5"/><g fill="white"><circle cx="10" cy="9" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="25" cy="26" r="3"/></g></svg>叙线<span class="grow"></span><button class="mobile" onclick="drawer(false)" data-i="close"></button></div><div id="tabs" class="tabs"></div><div id="bar" class="bar"></div><div id="tree" class="grow"></div><footer><button id="projectSwitch" onclick="files()" title="切换项目" class="grow" data-i="box"><span class="grow cut"><small>当前项目</small><strong class="cut" id="projectName"></strong></span></button><button title="项目导入导出" onclick="files()" data-i="more"></button><small id="saved"></small></footer></aside>
 <main><header id="head"></header><div id="incoming"></div><div id="stage" class="grow" tabindex="0"><div id="world"></div><div id="tools" class="dock tools"></div><div class="dock zoom"><button title="缩小" onclick="zoom(.83)" data-i="minus"></button><button id="percent" onclick="zoom(1/view.z)"></button><button title="放大" onclick="zoom(1.2)" data-i="plus"></button><hr><button title="适应画布" onclick="fit()" data-i="fit"></button></div><div class="dock help"><button title="操作说明" onclick="help()" data-i="help"></button></div><div id="tip"></div></div></main></div><dialog id="dlg"></dialog>
 <script>
 'use strict'
@@ -80,7 +87,7 @@ function head(){let b=B();incoming();$('head').innerHTML=btn('menu','目录','dr
 function switchTab(v){role=v;side()}
 function side(){
 $('projectName').textContent=project().name
-$('switchIcon').innerHTML=I('down')
+
 if(!folder(target()))selected[+role]=''
 
 $('tabs').innerHTML=[false,true].map(v=>btn(v?'people':'board',v?'角色池':'剧情白板','switchTab('+v+')',role===v?'on':'',v?'角色池':'剧情白板')).join('')
@@ -91,7 +98,7 @@ let f='role'in o,id=o.id,open=!collapsed.has(id)
 let state=target()===id?'target':db.current===id?(target()?'current':'selected'):''
 let fold=f?btn(open?'down':'right',open?'折叠':'展开',"toggleFolder('"+id+"')",'fold'):''
 let icon=f?I('folder'):role?'<span class="avatar" style="background:'+colors[o.color].split(' ')[0]+'">'+esc(Array.from(o.name)[0])+'</span>':I('board')
-return '<div class="row '+state+'">'+fold+'<button class="'+(f?'directory grow':'')+'" onclick="'+(f?'chooseFolder':role?'openRole':'go')+'(\''+id+'\')">'+icon+'<span class="cut">'+esc(o.name)+'</span></button>'+btn('more','管理 '+o.name,"manage("+f+",'"+id+"')",'more')+'</div>'+(f&&open?'<div class="indent">'+tree(id)+'</div>':'')
+return '<div class="row '+state+'">'+fold+'<button '+(!f&&!role?'data-pick="board" data-item="'+id+'" ':'')+'class="'+(f?'directory grow':'')+'" onclick="'+(f?'chooseFolder':role?'openRole':'go')+'(\''+id+'\')">'+icon+'<span class="cut">'+esc(o.name)+'</span></button>'+btn('more','管理 '+o.name,"manage("+f+",'"+id+"')",'more')+'</div>'+(f&&open?'<div class="indent">'+tree(id)+'</div>':'')
 }).join('')}
 $('tree').innerHTML=tree('')||'<center class="muted">点击 + 新建</center>'
 if(!role)textFolder()
@@ -107,6 +114,96 @@ function rich(s){s=s.replaceAll('\\\\@','\\@');let out='',rs=[...db.roles].sort(
 
 
 
+
+let pick=null,ignoreTap=false
+const directory=$('tree')
+function cancelPick(){
+ if(!pick)return
+ clearTimeout(pick.timer)
+ $('ghost')?.remove()
+ document.querySelector('.dropTarget')?.classList.remove('dropTarget')
+ document.body.classList.remove('picking')
+ if(pick.active)tip()
+ pick=null
+}
+function beginPick(el,x,y,touch){
+ if(!el||mode!=='pointer'||pick)return
+ const state=pick={kind:el.dataset.pick,id:el.dataset.item,x,y,touch,el}
+ state.timer=setTimeout(()=>{
+  if(state!==pick)return
+  state.active=true
+  hideFloat()
+  document.body.classList.add('picking')
+  const ghost=document.createElement('div')
+  ghost.id='ghost';ghost.className='cut';ghost.textContent=el.querySelector('.cut').firstChild.textContent
+  document.body.append(ghost)
+  tip(state.kind==='board'?'拖到卡片以添加白板链接':'拖到卡片以关联文本')
+  movePick(x,y)
+ },430)
+}
+function movePick(x,y){
+ if(!pick)return
+ if(!pick.active){if(Math.hypot(x-pick.x,y-pick.y)>10)cancelPick();return}
+ const ghost=$('ghost')
+ ghost.style.left=Math.min(innerWidth-ghost.offsetWidth/2,Math.max(ghost.offsetWidth/2,x))+'px'
+ ghost.style.top=Math.max(60,y)+'px'
+ if(Math.hypot(x-pick.x,y-pick.y)>10)pick.traveled=true
+ const card=pick.traveled?document.elementFromPoint(x,y)?.closest('.node'):null
+ if(pick.card!==card){pick.card?.classList.remove('dropTarget');pick.card=card||null;if(card)card.classList.add('dropTarget')}
+}
+function endPick(x,y){
+ if(!pick?.active)return cancelPick()
+ movePick(x,y)
+ const {card,kind,id}=pick
+ const n=B().nodes.find(n=>n.id===card?.dataset.node)
+ cancelPick()
+ ignoreTap=true
+ if(!n)return
+ drawer(false)
+ if(kind==='board'){
+  if(id===db.current)return tip('请选择其他白板')
+  if(links(n).some(l=>l.to===id&&!l.name))return tip('已有相同链接，可在悬浮菜单中命名')
+  change(()=>{n.links=[...links(n),{to:id,name:''}];n.to=''})
+  return tip('已链接到 '+findBoard(id).name)
+ }
+ const original=kind==='story'?db.boards.flatMap(b=>b.nodes).find(a=>a.id===id):null
+ if(original===n||n.docId===id)return tip('已关联此文本')
+ if((n.detail||n.docId)&&!confirm('改为关联拖入的文本？原文会保留在「文本」文件夹。'))return
+ change(()=>{
+  let docId=id
+  if(original){
+   docId=uid()
+   ;(db.texts??=[]).push({id:docId,name:original.title||'无标题',text:original.detail})
+   original.detail='';original.docId=docId
+  }
+  detach([n]);n.detail='';n.docId=docId
+ })
+ tip('已关联文本')
+}
+document.addEventListener('pointerdown',()=>ignoreTap=false,true)
+document.addEventListener('click',e=>{if(ignoreTap&&e.detail){e.stopImmediatePropagation();e.preventDefault();ignoreTap=false}},true)
+directory.oncontextmenu=e=>{if(e.target.closest('[data-pick]'))e.preventDefault()}
+directory.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'&&e.button===0)beginPick(e.target.closest('[data-pick]'),e.clientX,e.clientY,false)
+})
+document.addEventListener('pointermove',e=>{if(pick&&!pick.touch)movePick(e.clientX,e.clientY)})
+document.addEventListener('pointerup',e=>{if(pick&&!pick.touch)endPick(e.clientX,e.clientY)})
+directory.addEventListener('touchstart',e=>{
+ if(e.touches.length!==1)return cancelPick()
+ const t=e.touches[0];beginPick(e.target.closest('[data-pick]'),t.clientX,t.clientY,true)
+},{passive:true})
+directory.addEventListener('touchmove',e=>{
+ if(!pick?.touch)return
+ if(pick.active)e.preventDefault()
+ const t=e.touches[0];movePick(t.clientX,t.clientY)
+},{passive:false})
+directory.addEventListener('touchend',e=>{
+ if(!pick?.touch)return
+ if(pick.active)e.preventDefault()
+ const t=e.changedTouches[0];endPick(t.clientX,t.clientY)
+},{passive:false})
+directory.addEventListener('touchcancel',cancelPick)
+window.addEventListener('blur',cancelPick)
 function textFolder(){
  const box=document.createElement('section');box.id='texts'
  const closed=collapsed.has('_texts')
@@ -115,21 +212,26 @@ function textFolder(){
  $('textFolder').onclick=()=>{if(closed)collapsed.delete('_texts');else collapsed.add('_texts');side()}
  if(closed)return
  let list=document.createElement('div');list.className='indent';box.append(list)
- function entry(name,sub,open){
+ function entry(name,sub,open,item,kind){
  const row=document.createElement('div');row.className='row'
  row.innerHTML='<button class="textItem">'+I('note')+'<span class="grow cut">'+rich(name)+'<small class="cut">'+esc(sub)+'</small></span></button>'
- row.firstChild.onclick=open;list.append(row)
+ row.firstChild.dataset.pick=kind;row.firstChild.dataset.item=item.id;row.firstChild.onclick=open;list.append(row)
  }
- for(let b of db.boards)for(let n of b.nodes)if(n.detail)entry(n.title||'无标题',b.name,()=>writeText(n,b))
- for(let t of db.texts||[])entry(t.name,'独立文本',()=>writeText(t))
+ for(let b of db.boards)for(let n of b.nodes)if(n.detail)entry(n.title||'无标题',b.name,()=>writeText(n,b),n,'story')
+ for(let t of db.texts||[])entry(t.name,usage(t)||'独立文本',()=>writeText(t),t,'doc')
 }
+function docUsers(t){return db.boards.flatMap(b=>b.nodes.filter(n=>n.docId===t.id).map(n=>({n,b})))}
+function usage(t){return docUsers(t).map(({n,b})=>b.name+' / '+(n.title||'无标题')).join('、')}
 function detach(nodes){
  for(let n of nodes)if(n.detail)(db.texts??=[]).push({id:uid(),name:n.title||'无标题',text:n.detail})
 }
-function writeText(item,b){
+function writeText(item,b,origin){
+ if(b&&item.docId)return writeText(db.texts.find(t=>t.id===item.docId),null,item)
+ const used=!b&&item?usage(item):''
+
  let linked=!!b
  modal(linked?'详细剧情':item?'编辑文本':'新建文本',
- (linked?'<p class="muted">'+esc(b.name)+' / '+rich(item.title||'无标题')+'</p>':field('docName','标题',item?.name))+
+ (linked?'<p class="muted">'+esc(b.name)+' / '+rich(item.title||'无标题')+'</p>':field('docName','标题',item?.name))+(used?'<p class="muted">同步更新至 '+esc(used)+'</p>':'')+
  field('detail','正文 · 支持 @人名',linked?item.detail:item?.text,10,true)+
  '<details><summary>阅读预览</summary><div class="preview body" id="preview"></div></details>',()=>{
  let text=$('detail').value
@@ -138,15 +240,27 @@ function writeText(item,b){
  finish(()=>{collapsed.delete('_texts');if(linked)item.detail=text
  else if(item)Object.assign(item,{name:val('docName'),text})
  else (db.texts??=[]).push({id:uid(),name:val('docName'),text})})
- },item&&(!linked||item.detail)?()=>{if(confirm('删除这篇文本？'))finish(()=>{if(linked)item.detail='';else db.texts.splice(db.texts.indexOf(item),1)})}:null)
+ },item&&(!linked||item.detail)?()=>{if(confirm(used?'删除文本并解除所有卡片关联？':'删除这篇文本？'))finish(()=>{if(linked)item.detail='';else{for(let {n} of docUsers(item))delete n.docId;db.texts.splice(db.texts.indexOf(item),1)}})}:null,origin?'<button type="button" id="unlink">解除关联</button>':'')
+ if(origin)$('unlink').onclick=()=>finish(()=>delete origin.docId)
  const preview=()=>$('preview').innerHTML=rich($('detail').value)
  $('detail').addEventListener('input',preview);preview()
 }
+
+function hideFloat(){$('cardFloat')?.remove()}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cardFloat'))hideFloat()},true)
+window.addEventListener('resize',hideFloat)
+window.addEventListener('wheel',hideFloat)
 function cardActions(n){
- modal('卡片操作','<button type="button" class="wide" id="storyAction">'+I('note')+(n.detail?'编辑详细剧情':'添加详细剧情')+'</button><button type="button" class="wide" id="jumpAction">'+I('jump')+'添加白板链接</button><button type="button" class="wide" id="editAction">'+I('scene')+'编辑卡片</button>')
- $('storyAction').onclick=()=>writeText(n,B())
- $('editAction').onclick=()=>editNode(n)
- $('jumpAction').onclick=()=>{
+ hideFloat()
+ const rect=$('n-'+n.id).getBoundingClientRect(),box=document.createElement('div')
+ box.id='cardFloat';box.className='dock';box.setAttribute('role','toolbar')
+ box.innerHTML='<button id="storyAction" title="编辑详细剧情" aria-label="编辑详细剧情">'+I('note')+'</button><button id="jumpAction" title="添加白板链接" aria-label="添加白板链接">'+I('jump')+'</button>'
+ document.body.append(box)
+ const w=box.offsetWidth,h=box.offsetHeight
+ box.style.left=Math.max(8,Math.min(innerWidth-w-8,rect.left+rect.width/2-w/2))+'px'
+ box.style.top=Math.max(8,Math.min(innerHeight-h-8,rect.top>h+12?rect.top-h-9:rect.bottom+9))+'px'
+ $('storyAction').onclick=()=>{hideFloat();writeText(n,B())}
+ $('jumpAction').onclick=()=>{hideFloat()
  modal('白板链接','<div id="destinations"></div><button type="button" class="on" onclick="addLink()" '+(db.boards.length===1?'disabled>请先创建其他白板':' >＋ 添加跳转')+'</button>',()=>finish(()=>{
  n.to='';n.links=[...dlg.querySelectorAll('.destination')].map(row=>({to:row.children[0].value,name:row.children[1].value.trim()}))
  }))
@@ -170,10 +284,10 @@ function addLink(l={to:'',name:''}){
  row.innerHTML='<select aria-label="目标白板" required>'+opt('','选择白板',l.to)+db.boards.filter(b=>b!==B()).map(b=>opt(b.id,full(b),l.to)).join('')+'</select><input placeholder="跳转名称（可选）" value="'+esc(l.name)+'"><button type="button" title="移除跳转" onclick="this.parentElement.remove()">'+I('close')+'</button>'
  $('destinations').append(row)
 }
-function draw(){
+function draw(){hideFloat();
 world.innerHTML='<svg id="edges"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#8c8b96"/></marker></defs></svg>'+B().nodes.map(n=>{
 let simple=['pill','hex'].includes(n.type)
-return '<div class="node '+n.type+(source===n.id?' active':'')+'" data-node="'+n.id+'" id="n-'+n.id+'" style="'+paint(n.color)+';left:'+n.x+'px;top:'+n.y+'px"><div class="face">'+(simple?'':'<div class="kind">'+I(n.type)+types[n.type]+'<span class="grow"></span>'+'</div>')+'<div class="title">'+(simple?I(n.type==='pill'?'flag':'hex'):'')+'<span class="clip">'+rich(n.title)+'</span></div>'+(n.text?'<div class="body clip">'+rich(n.text)+'</div>':'')+links(n).map(l=>'<button class="jump" data-to="'+l.to+'">'+I('board')+'<span class="grow cut">'+esc(l.name||findBoard(l.to).name)+'</span>'+I('jump')+'</button>').join('')+'</div>'+(n.detail?'<button class="detailBtn" title="详细剧情" data-story="'+n.id+'">'+I('note')+'</button>':'')+'</div>'
+return '<div class="node '+n.type+(source===n.id?' active':'')+'" data-node="'+n.id+'" id="n-'+n.id+'" style="'+paint(n.color)+';left:'+n.x+'px;top:'+n.y+'px"><div class="face">'+(simple?'':'<div class="kind">'+I(n.type)+types[n.type]+'<span class="grow"></span>'+'</div>')+'<div class="title">'+(simple?I(n.type==='pill'?'flag':'hex'):'')+'<span class="clip">'+rich(n.title)+'</span></div>'+(n.text?'<div class="body clip">'+rich(n.text)+'</div>':'')+links(n).map(l=>'<button class="jump" data-to="'+l.to+'">'+I('board')+'<span class="grow cut">'+esc(l.name||findBoard(l.to).name)+'</span>'+I('jump')+'</button>').join('')+'</div>'+((n.detail||n.docId)?'<button class="detailBtn" title="详细剧情" data-story="'+n.id+'">'+I('note')+'</button>':'')+'</div>'
 }).join('')
 lines()
 }
@@ -205,10 +319,10 @@ function zoom(k,x=stage.clientWidth/2,y=stage.clientHeight/2,v=view){let z=Math.
 
 function tools(){
  const locked=mode==='hand'
- const choices=Object.entries(types).map(([k,t])=>btn(k==='pill'?'flag':k,'添加'+t+'卡片',"createCard('"+k+"')",'create',t)).join('')
- $('tools').innerHTML=btn(locked?'hand':'pointer',locked?'开启编辑':'关闭编辑',"setMode(mode==='hand'?'pointer':'hand')",'toggle '+(locked?'':'on'),locked?'移动':'编辑')+
+ const choices=Object.entries(types).map(([k,t])=>btn(k==='pill'?'flag':k,'添加'+t+'卡片',"createCard('"+k+"')",'create')).join('')
+ $('tools').innerHTML=btn(locked?'hand':'pointer',locked?'开启编辑':'关闭编辑',"setMode(mode==='hand'?'pointer':'hand')",'toggle '+(locked?'':'on'))+
  btn('link','连接卡片',"setMode(mode==='link'?'pointer':'link')",mode==='link'?'on':'')+'<hr>'+choices+
- btn('plus','添加卡片',"$('cardOptions').hidden=!$('cardOptions').hidden",'compact','卡片'+I(innerWidth<=760?'up':'down'))+
+ btn('plus','添加卡片',"$('cardOptions').hidden=!$('cardOptions').hidden",'compact')+
  '<div hidden class="dock" id="cardOptions">'+choices.replaceAll('class="create"','class="choice"')+'</div>'
  $('tools').querySelectorAll('button:not(.toggle)').forEach(el=>el.disabled=locked)
  $('tools').querySelector('.toggle').setAttribute('aria-pressed',String(!locked))
@@ -270,7 +384,7 @@ if(t.story)writeText(d.n,B());else if(t.role)profile(t.role);else if(t.to)go(t.t
 }
 stage.addEventListener('wheel',e=>{if(e.target.closest('.dock'))return;e.preventDefault();let p=pos(e);zoom(Math.exp(-e.deltaY*.0015),p.x,p.y)},{passive:false})
 window.onresize=()=>{if(!dlg.open){tools();fit()}}
-document.onkeydown=e=>{if(dlg.open)return;if(e.key==='Escape'){drawer(false);if(mode!=='hand')setMode('pointer')}if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();e.shiftKey||e.key==='y'?historyStep(future,past):historyStep(past,future)}}
+document.onkeydown=e=>{if(dlg.open)return;if(e.key==='Escape'){cancelPick();hideFloat();drawer(false);if(mode!=='hand')setMode('pointer')}if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();e.shiftKey||e.key==='y'?historyStep(future,past):historyStep(past,future)}}
 function modal(title,html,ok,del,extra=''){
 dlg.innerHTML='<form id="form"><div class="bar" style="padding:0;color:inherit"><h2 class="grow cut">'+esc(title)+'</h2><button type="button" onclick="dlg.close()">'+I('close')+'</button></div>'+html+'<div id="err" class="danger"></div>'+(ok?'<div class="bar actions" style="padding-left:0;padding-right:0;font-size:14px;color:inherit">'+(del?'<button type="button" id="del" class="danger">删除</button>':'')+extra+'<span class="grow"></span><button type="button" onclick="dlg.close()">取消</button><button class="primary">保存</button></div>':'')+'</form>'
 $('form').onsubmit=e=>{e.preventDefault();if(ok)ok()}
@@ -431,12 +545,12 @@ for(let t of d.texts||[]){id(t);check(str(t.name)&&str(t.text))}
 for(let r of d.roles)check(str(r.text)&&color(r.color))
 for(let b of d.boards){
 check(Array.isArray(b.nodes)&&Array.isArray(b.edges))
-for(let n of b.nodes){id(n);check(Array.isArray(links(n))&&links(n).every(l=>str(l.name)&&l.to!==b.id&&d.boards.some(a=>a.id===l.to)));check([n.title,n.detail,n.text,n.to,n.type].every(str)&&Object.hasOwn(types,n.type)&&color(n.color)&&[n.x,n.y].every(Number.isFinite)&&(!n.to||d.boards.some(a=>a.id===n.to)))}
+for(let n of b.nodes){id(n);check(n.docId===undefined||(!n.detail&&d.texts?.some(t=>t.id===n.docId)));check(Array.isArray(links(n))&&links(n).every(l=>str(l.name)&&l.to!==b.id&&d.boards.some(a=>a.id===l.to)));check([n.title,n.detail,n.text,n.to,n.type].every(str)&&Object.hasOwn(types,n.type)&&color(n.color)&&[n.x,n.y].every(Number.isFinite)&&(!n.to||d.boards.some(a=>a.id===n.to)))}
 for(let e of b.edges){id(e);check(str(e.text)&&[e.a,e.b].every(v=>b.nodes.some(n=>n.id===v)))}
 }
 }
 function backup(){if(window.Xuxian){Xuxian.exportJson(project().name,JSON.stringify({projectName:project().name,...db}));return}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({projectName:project().name,...db},null,2)],{type:'application/json'}));a.download=project().name.replace(/[\\/:*?"<>|]/g,'_')+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function help(){modal('使用教程','<h3>编辑与移动</h3><p>点工具栏首个按钮，在编辑和仅移动之间切换。宽屏直接选择四种卡片，窄屏点「＋ 卡片」展开。编辑时点卡片修改，拖动卡片排版。</p><h3>详细剧情与白板链接</h3><p>长按卡片半秒或用鼠标右键，选择添加详细剧情或白板链接。每条链接可单独命名。点目标白板顶部的来源返回。保存剧情后点卡片右上角的文本按钮即可打开。</p><p>白板目录的「文本」文件夹收录所有长文，旁边的 ＋ 可新建独立文本。删除卡片时保留长文。</p><h3>画布与连线</h3><p>点击底部的白板名称可跳转，左上角箭头可以返回。</p><p>'+I('hand')+' 拖动空白处平移，滚轮或双指缩放。点 '+I('fit')+' 查看全图。手机上可用左上角菜单打开目录。</p><p>'+I('link')+' 选择连线工具，依次点击两张卡片。点击线条或文字即可修改。点空白处退出连线。</p><h3>角色与项目</h3><p>角色池中新建角色后，在文本里输入 @人名 即可引用。点击带下划线的人名查看角色。输入 \\@ 可显示普通 @。</p><p>点击文件夹名称选中目录，新建内容默认放入该目录。点击根目录可取消选择。左下角可切换项目、导入或导出单个项目。</p><p>点击目录中的 ··· 可以重命名、移动或在文件夹内新建内容。Ctrl + Z 撤销，Ctrl + Y 重做。</p><p>安卓请直接覆盖安装同签名新版。卸载、清除数据或换设备前请逐个导出。网页版请保留原浏览器和文件路径。</p>')}
+function help(){modal('使用教程','<h3>编辑与移动</h3><p>点工具栏首个图标，在 '+I('pointer')+' 编辑和 '+I('hand')+' 仅移动之间切换。宽屏四个图标依次为 '+I('scene')+' 剧情、'+I('hex')+' 选择、'+I('flag')+' 起止、'+I('note')+' 备注。窄屏点 '+I('plus')+' 展开。编辑时点卡片修改，拖动卡片排版。</p><h3>详细剧情与白板链接</h3><p>编辑模式下长按卡片半秒或右键点击，浮动工具栏中点 '+I('note')+' 编辑详细剧情，点 '+I('jump')+' 添加或修改白板链接。点别处即可收起。每条链接可单独命名。点目标白板顶部的来源返回。保存剧情后点卡片右上角的文本按钮即可打开。</p><p>白板目录的「文本」文件夹收录所有长文，旁边的 ＋ 可新建独立文本。删除卡片时保留长文。</p><h3>从目录拖到卡片</h3><p>在编辑模式下，按住目录里的文本或其他白板名称约半秒，等标签浮起，再拖到高亮的卡片上松开。手机目录会暂时隐藏，拖到空白处可取消。</p><p>拖入白板会添加跳转。拖入文本会关联同一份原文，修改后所有关联卡片同步更新。替换前会询问，旧文仍保存在文本目录。点卡片右上角的文本图标可以解除关联。</p><h3>画布与连线</h3><p>点击底部的白板名称可跳转，左上角箭头可以返回。</p><p>'+I('hand')+' 拖动空白处平移，滚轮或双指缩放。点 '+I('fit')+' 查看全图。手机上可用左上角菜单打开目录。</p><p>'+I('link')+' 选择连线工具，依次点击两张卡片。点击线条或文字即可修改。点空白处退出连线。</p><h3>角色与项目</h3><p>角色池中新建角色后，在文本里输入 @人名 即可引用。点击带下划线的人名查看角色。输入 \\@ 可显示普通 @。</p><p>点击文件夹名称选中目录，新建内容默认放入该目录。点击根目录可取消选择。点击左下角项目名称或 ··· 可切换项目、导入或导出单个项目。</p><p>点击目录中的 ··· 可以重命名、移动或在文件夹内新建内容。Ctrl + Z 撤销，Ctrl + Y 重做。</p><p>安卓请直接覆盖安装同签名新版。卸载、清除数据或换设备前请逐个导出。网页版请保留原浏览器和文件路径。</p>')}
 refresh()
 </script></body></html>
 
