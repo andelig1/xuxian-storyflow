@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>叙线 · 视觉小说剧情白板</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid var(--red);outline-offset:-2px}button:active{filter:brightness(.93)}body{margin:0;font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif;color:#302f35;--red:#db5341;--line:#e8e6e2;overflow:hidden}button,input,textarea,select{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;border-radius:8px;cursor:pointer;padding:8px;white-space:nowrap;min-height:36px}button:hover{background:#f3f2ef}button:disabled{opacity:.35;cursor:default}svg{width:18px;height:18px;flex:none;vertical-align:middle}#app{display:flex;height:100dvh}aside{width:248px;background:#fff;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:6}header,.brand,footer,.row,.bar{display:flex;align-items:center;gap:6px}.brand,header{height:68px;padding:0 21px;flex:none}.brand{font-size:21px;font-weight:750;gap:10px;letter-spacing:2px}.brand svg{width:33px;height:33px}.tabs{display:flex;margin:12px 14px 18px;background:#f4f3f1;border-radius:10px;padding:4px}.tabs button{flex:1;font-size:13px;padding:6px 2px;color:#717073}.tabs .on{background:white;color:#28262b;box-shadow:0 1px 5px #30281717;font-weight:600}.bar{padding:0 14px 6px 21px;color:#858388;font-size:12px}.grow{flex:1;min-width:0}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}#tree{overflow:auto;padding:0 10px 25px}.row{gap:0;border-radius:8px;margin:2px 0}.row>button:first-child{flex:1;min-width:0;justify-content:flex-start;gap:9px;height:40px}.row.selected{color:#c54030;background:#fff0eb;font-weight:600}.more{opacity:.4}.row:hover .more{opacity:1}.row:hover{background-color:#f7f5f3}.indent{margin-left:16px;padding-left:6px;border-left:1px solid var(--line)}footer{border-top:1px solid var(--line);padding:13px;color:#66646b}main{position:relative;display:flex;flex-direction:column;min-width:0;flex:1}header{border-bottom:1px solid var(--line);gap:10px}header b{font-size:16px}.muted,small{color:#858388}.primary,.primary:hover{background:var(--red);color:white;padding:10px 16px;font-weight:600}.primary:hover{filter:brightness(.95)}hr{border:none;border-left:1px solid var(--line);height:22px;margin:0 5px}
-#stage{position:relative;overflow:hidden;touch-action:none;background:radial-gradient(#dcdad6 .9px,transparent 1px) #faf9f6;background-size:20px 20px;user-select:none;outline:none}#world{position:absolute;transform-origin:0 0;width:0;height:0}#edges{width:1px;height:1px;overflow:visible;position:absolute}.node,.edge{position:absolute;transform:translate(-50%,-50%);cursor:pointer}.node{width:258px;filter:drop-shadow(0 3px 3px #2d273210);cursor:grab}.face{border:1.6px solid var(--stroke);background:var(--fill);border-radius:14px;padding:14px 17px;position:relative}.node.active .face{box-shadow:0 0 0 3px #fff,0 0 0 5px #dc5947}.node:hover{filter:drop-shadow(0 4px 5px #30262e20)}.kind{color:var(--ink);font-size:12px;display:flex;align-items:center;gap:6px;font-weight:600}.kind svg{width:16px;height:16px}.title{font-size:17px;font-weight:650;line-height:1.45;overflow-wrap:anywhere;margin-top:5px}.body{font-size:14px;color:#50505a;line-height:1.65;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere}.clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.mention{color:var(--ink,#ae4132);font-weight:600;cursor:pointer;border-bottom:1px dashed currentColor}.pill{width:206px;text-align:center}.pill .face{border-radius:55px;padding:11px 20px}.pill .title,.hex .title{margin:0;display:flex;align-items:center;justify-content:center;gap:9px;font-size:16px}.title svg{color:var(--ink)}.hex{width:252px;text-align:center}.hex .face{padding:21px 25px;background:var(--stroke);border:none;clip-path:polygon(11% 0,89% 0,100% 50%,89% 100%,11% 100%,0 50%)}.hex .face:before{content:"";position:absolute;inset:1.6px;background:var(--fill);clip-path:inherit;z-index:-1}.hex.active .face{background:var(--red)}.note .face{border-radius:2px;border-top:5px solid var(--stroke)}.jump{font-size:12px;color:var(--ink);width:100%;justify-content:start;padding:8px 0 0;border-top:1px solid var(--stroke);border-radius:0;margin-top:10px;min-height:26px}.edge{width:max-content;font-size:13px;background:white;padding:4px 12px;border:1px solid #dedbd6;border-radius:20px;white-space:pre-wrap;max-width:200px;overflow-wrap:anywhere;box-shadow:0 2px 4px #40382609}.dock{display:flex;align-items:center;gap:3px;padding:5px;position:absolute;background:white;border:1px solid #e5e3df;border-radius:13px;box-shadow:0 3px 12px #3029270c,0 1px 3px #30292708}.tools{top:18px;left:50%;transform:translateX(-50%)}.tools button{width:40px;height:38px}.tools svg{width:20px;height:20px}.tools .on,.on{background:#ffebe5;color:#cc4734}.zoom{bottom:20px;left:20px}.help{right:20px;bottom:20px}.mobile{display:none}#tip{position:absolute;bottom:83px;left:50%;transform:translateX(-50%);background:#39373c;color:white;padding:9px 14px;border-radius:10px;pointer-events:none;white-space:nowrap}#tip:empty{display:none}
+#stage{position:relative;overflow:hidden;touch-action:none;background:radial-gradient(#dcdad6 .9px,transparent 1px) #faf9f6;background-size:20px 20px;user-select:none;outline:none}#world{position:absolute;transform-origin:0 0;width:0;height:0}#edges,#edgeLabels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#edgeLabels .edge{pointer-events:auto}.node,.edge{position:absolute;transform:translate(-50%,-50%);cursor:pointer}.node{width:258px;filter:drop-shadow(0 3px 3px #2d273210);cursor:grab}.face{border:1.6px solid var(--stroke);background:var(--fill);border-radius:14px;padding:14px 17px;position:relative}.node.active .face{box-shadow:0 0 0 3px #fff,0 0 0 5px #dc5947}.node:hover{filter:drop-shadow(0 4px 5px #30262e20)}.kind{color:var(--ink);font-size:12px;display:flex;align-items:center;gap:6px;font-weight:600}.kind svg{width:16px;height:16px}.title{font-size:17px;font-weight:650;line-height:1.45;overflow-wrap:anywhere;margin-top:5px}.body{font-size:14px;color:#50505a;line-height:1.65;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere}.clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.mention{color:var(--ink,#ae4132);font-weight:600;cursor:pointer;border-bottom:1px dashed currentColor}.pill{width:206px;text-align:center}.pill .face{border-radius:55px;padding:11px 20px}.pill .title,.hex .title{margin:0;display:flex;align-items:center;justify-content:center;gap:9px;font-size:16px}.title svg{color:var(--ink)}.hex{width:252px;text-align:center}.hex .face{padding:21px 25px;background:var(--stroke);border:none;clip-path:polygon(11% 0,89% 0,100% 50%,89% 100%,11% 100%,0 50%)}.hex .face:before{content:"";position:absolute;inset:1.6px;background:var(--fill);clip-path:inherit;z-index:-1}.hex.active .face{background:var(--red)}.note .face{border-radius:2px;border-top:5px solid var(--stroke)}.jump{font-size:12px;color:var(--ink);width:100%;justify-content:start;padding:8px 0 0;border-top:1px solid var(--stroke);border-radius:0;margin-top:10px;min-height:26px}.edge{width:max-content;font-size:13px;background:white;padding:4px 12px;border:1px solid #dedbd6;border-radius:20px;white-space:pre-wrap;max-width:200px;overflow-wrap:anywhere;box-shadow:0 2px 4px #40382609}.dock{display:flex;align-items:center;gap:3px;padding:5px;position:absolute;background:white;border:1px solid #e5e3df;border-radius:13px;box-shadow:0 3px 12px #3029270c,0 1px 3px #30292708}.tools{top:18px;left:50%;transform:translateX(-50%)}.tools button{width:40px;height:38px}.tools svg{width:20px;height:20px}.tools .on,.on{background:#ffebe5;color:#cc4734}.zoom{bottom:20px;left:20px}.help{right:20px;bottom:20px}.mobile{display:none}#tip{position:absolute;bottom:83px;left:50%;transform:translateX(-50%);background:#39373c;color:white;padding:9px 14px;border-radius:10px;pointer-events:none;white-space:nowrap}#tip:empty{display:none}
 dialog{width:min(510px,94vw);border:0;border-radius:18px;padding:22px;color:inherit;max-height:90dvh;box-shadow:0 15px 60px #201a2425}dialog::backdrop,#shade{background:#24222c50}h2{font-size:19px;margin:0}label{display:block;margin:13px 0 5px;font-size:13px;color:#67656b}input,textarea,select{width:100%;padding:9px 11px;border:1px solid #dad8d4;border-radius:8px;background:white;outline-color:#dd705f;min-width:0}textarea{resize:vertical;display:block;line-height:1.6}summary{cursor:pointer;margin:12px 0 6px;color:#59565f}.actions{margin-top:20px}.danger{color:#c14031}.swatch{width:30px;height:30px;min-height:0;border-radius:50%;border:1px solid var(--stroke);background:var(--fill)}.swatch.on{outline:2px solid #454047;outline-offset:2px}.suggest{display:flex;overflow:auto}.suggest button{color:#c54030}.avatar{background:#f1e9fd;color:#765292;border-radius:50%;width:25px;height:25px;line-height:25px;text-align:center;flex:none}.wide{width:100%;justify-content:flex-start;padding:13px}.preview{padding:14px;background:#f7f6f3;border-radius:10px;max-height:42vh;overflow:auto}#shade{display:none;position:absolute;inset:0;z-index:5}
 @media(max-width:760px){.desktop{display:none!important}.mobile{display:inline-flex}aside{display:none;position:absolute;inset:0 auto 0 0;width:min(87vw,320px)}body.open aside{display:flex}body.open #shade{display:block}header{height:56px;padding:0 7px;gap:2px}header button{min-height:40px}.primary{padding:9px 12px}header b{font-size:15px}.tools{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}.tools button{height:42px;width:44px}.zoom{top:10px;left:10px;bottom:auto;padding:2px}.help{display:none}dialog{padding:16px}input,textarea,select{font-size:16px}.row>button:first-child{height:46px}.more{width:44px}.actions{position:sticky;bottom:-16px;background:white;padding:12px 0}.swatch{width:28px;height:28px}.node .kind{font-size:14px}.node .body,.edge{font-size:16px}.node .title{font-size:18px}.node .jump{font-size:15px;min-height:34px}.edge{padding:6px 12px}.face{padding:10px 14px}}
 footer{flex-wrap:wrap;padding:9px 12px max(9px,env(safe-area-inset-bottom))}#projectSwitch{gap:11px}#projectSwitch>svg{color:var(--red);width:23px;height:23px}#projectName{display:block}#saved{width:100%;padding-left:9px}.row.target{background:#fff0eb;color:#c54030;font-weight:600}.row.current{color:#c54030}.row button.fold{flex:none;width:29px;padding:4px;justify-content:center}.row .directory{padding-left:0;justify-content:start;min-height:40px;min-width:0}.root{padding:0;justify-content:start;font-size:12px}.projectItem{padding:10px;min-height:54px;gap:10px;white-space:normal}.projectItem small{display:block;font-weight:400}.projectList{max-height:36dvh;overflow:auto;margin:14px 0}.projectActions{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.projectActions button{background:#f5f4f1;flex:1}
@@ -99,7 +99,7 @@ body.picking{cursor:grabbing;user-select:none}
 @media(prefers-reduced-motion:reduce){#zoomBar{transition:none}}
 </style>
 <body><div id="app"><div id="shade" onclick="drawer(false)"></div><aside><div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#db5341"/><path d="M10 9v10q0 7 7 7h8M10 18h7q8 0 8-8" fill="none" stroke="white" stroke-width="2.5"/><g fill="white"><circle cx="10" cy="9" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="25" cy="26" r="3"/></g></svg>叙线<span class="grow"></span><button class="mobile" onclick="drawer(false)" data-i="close"></button></div><div id="tabs" class="tabs"></div><div id="bar" class="bar"></div><div id="tree" class="grow"></div><footer><button id="projectSwitch" onclick="files()" title="切换项目" class="grow" data-i="box"><span class="grow cut"><small>当前项目</small><strong class="cut" id="projectName"></strong></span><span data-i="more" aria-hidden="true"></span></button><small id="saved"></small></footer></aside>
-<main><header id="head"></header><div id="incoming"></div><div id="stage" class="grow" tabindex="0"><div id="world"></div><div id="tools" class="dock tools"></div><div id="zoomBar" class="dock zoom"><button title="缩小" onclick="zoom(.83)" data-i="minus"></button><button id="percent" onclick="zoom(1/view.z)"></button><button title="放大" onclick="zoom(1.2)" data-i="plus"></button><hr><button title="适应画布" onclick="fit()" data-i="fit"></button></div><div class="dock help"><button title="操作说明" onclick="help()" data-i="help"></button></div><div id="tip"></div></div></main></div><dialog id="dlg"></dialog>
+<main><header id="head"></header><div id="incoming"></div><div id="stage" class="grow" tabindex="0"><canvas id="edges" aria-hidden="true"></canvas><div id="world"></div><div id="edgeLabels"></div><div id="tools" class="dock tools"></div><div id="zoomBar" class="dock zoom"><button title="缩小" onclick="zoom(.83)" data-i="minus"></button><button id="percent" onclick="zoom(1/view.z)"></button><button title="放大" onclick="zoom(1.2)" data-i="plus"></button><hr><button title="适应画布" onclick="fit()" data-i="fit"></button></div><div class="dock help"><button title="操作说明" onclick="help()" data-i="help"></button></div><div id="tip"></div></div></main></div><dialog id="dlg"></dialog>
 <script>
 'use strict'
 const $=id=>document.getElementById(id),stage=$('stage'),world=$('world'),dlg=$('dlg'),uid=()=>crypto.randomUUID?.()||Math.random().toString(36).slice(2),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
@@ -493,28 +493,89 @@ function showPicker(trigger,title,placeholder,entries,current,name,label,choose)
  if(innerWidth>760)search.focus()
 }
 function draw(){hideFloat();
-world.innerHTML='<svg id="edges"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#8c8b96"/></marker></defs></svg>'+B().nodes.map(n=>{
+edgeResize.disconnect()
+world.innerHTML=B().nodes.map(n=>{
 let simple=['pill','hex'].includes(n.type)
 return '<div class="node '+n.type+(source===n.id?' active':'')+'" data-node="'+n.id+'" id="n-'+n.id+'" style="'+paint(n.color)+';left:'+n.x+'px;top:'+n.y+'px"><div class="face">'+(simple?'':'<div class="kind">'+I(n.type)+types[n.type]+'<span class="grow"></span>'+'</div>')+'<div class="title">'+(simple?I(n.type==='pill'?'flag':'hex'):'')+'<span class="clip">'+rich(n.title)+'</span></div>'+(n.text?'<div class="body clip">'+rich(n.text)+'</div>':'')+links(n).map(l=>'<button class="jump" data-to="'+l.to+'">'+I('board')+'<span class="grow cut">'+esc(l.name||findBoard(l.to).name)+'</span>'+I('jump')+'</button>').join('')+'</div>'+((n.detail||n.docId)?'<button class="detailBtn" title="详细剧情" data-story="'+n.id+'">'+I('note')+'</button>':'')+'</div>'
 }).join('')
+$('edgeLabels').innerHTML=B().edges.filter(e=>e.text).map(e=>'<div class="edge" data-edge="'+e.id+'" id="label-'+e.id+'">'+rich(e.text)+'</div>').join('')
+edgeResize.observe(stage)
+for(const el of world.children)edgeResize.observe(el)
 lines()
 }
+// Use the actual display rectangles, not a second, independently scaled SVG viewport.
+const wireCanvas=$('edges'),pen=wireCanvas.getContext('2d')
+let wireHits=[],wireFrame=0
+const edgeResize=new ResizeObserver(lines)
+function queueLines(){
+ if(!wireFrame)wireFrame=requestAnimationFrame(lines)
+}
 function lines(){
-let svg=$('edges'),paths='',labels=''
-world.querySelectorAll('.edge').forEach(e=>e.remove())
-let nodes=new Map(B().nodes.map(n=>{let el=$('n-'+n.id);return [n.id,{...n,w:el.offsetWidth/2,h:el.offsetHeight/2}]}))
-for(let e of B().edges){
-let a=nodes.get(e.a),b=nodes.get(e.b),v=Math.abs(b.y-a.y)>a.h+b.h+15||Math.abs(b.x-a.x)<a.w+b.w,dir=Math.sign(v?b.y-a.y:b.x-a.x)||1
-let x=a.x+(v?0:dir*a.w),y=a.y+(v?dir*a.h:0),u=b.x-(v?0:dir*(b.w+3)),w=b.y-(v?dir*(b.h+3):0),mx=(x+u)/2,my=(y+w)/2
-let reverse=B().edges.some(l=>l.a===e.b&&l.b===e.a)
-if(reverse){if(v){x+=dir*35;u+=dir*35;mx+=dir*35}else{y+=dir*16;w+=dir*16;my+=dir*16}}
-let d='M'+x+' '+y+' C'+(v?[x,my,u,my]:[mx,y,mx,w]).join(' ')+' '+u+' '+w
-paths+='<path d="'+d+'" fill="none" stroke="#8c8b96" stroke-width="1.8" marker-end="url(#arrow)"/><path data-edge="'+e.id+'" d="'+d+'" fill="none" stroke="transparent" stroke-width="24" style="cursor:pointer"/>'
-if(e.text)labels+='<div class="edge" data-edge="'+e.id+'" style="left:'+mx+'px;top:'+my+'px">'+rich(e.text)+'</div>'
+ if(wireFrame){cancelAnimationFrame(wireFrame);wireFrame=0}
+ const rect=wireCanvas.getBoundingClientRect()
+ if(!rect.width||!rect.height)return
+ const density=Math.min(window.devicePixelRatio||1,3,4096/Math.max(rect.width,rect.height))
+ const width=Math.max(1,Math.round(rect.width*density)),height=Math.max(1,Math.round(rect.height*density))
+ if(wireCanvas.width!==width||wireCanvas.height!==height){
+  wireCanvas.width=width;wireCanvas.height=height
+ }
+ pen.setTransform(1,0,0,1,0,0)
+ pen.clearRect(0,0,width,height)
+ pen.setTransform(width/rect.width,0,0,height/rect.height,0,0)
+ const z=view.z,edges=B().edges
+ wireHits=[]
+ if(!edges.length)return
+ const cards=new Map()
+ for(const el of world.children){
+  const r=el.getBoundingClientRect()
+  cards.set(el.dataset.node,{x:r.left-rect.left+r.width/2,y:r.top-rect.top+r.height/2,w:r.width/2,h:r.height/2})
+ }
+ const directions=new Set(edges.map(e=>e.a+':'+e.b))
+ pen.strokeStyle=pen.fillStyle='#8c8b96'
+ pen.lineWidth=Math.max(.85,1.8*z)
+ for(const e of edges){
+  const a=cards.get(e.a),b=cards.get(e.b)
+  if(!a||!b)continue
+  const vertical=Math.abs(b.y-a.y)>a.h+b.h+15*z||Math.abs(b.x-a.x)<a.w+b.w
+  const dir=Math.sign(vertical?b.y-a.y:b.x-a.x)||1
+  const dx=vertical?0:dir,dy=vertical?dir:0
+  const reverse=directions.has(e.b+':'+e.a)
+  const shiftX=reverse?dy*35*z:0,shiftY=reverse?dx*16*z:0
+  const x=a.x+dx*a.w+shiftX,y=a.y+dy*a.h+shiftY
+  const u=b.x-dx*(b.w+2*z)+shiftX,w=b.y-dy*(b.h+2*z)+shiftY
+  const mx=(x+u)/2,my=(y+w)/2
+  const label=$('label-'+e.id)
+  if(label){
+   label.style.left=mx+'px';label.style.top=my+'px'
+   label.style.transform='translate(-50%,-50%) scale('+z+')'
+  }
+  if(Math.max(x,u)<-40||Math.min(x,u)>rect.width+40||Math.max(y,w)<-40||Math.min(y,w)>rect.height+40)continue
+  const path=new Path2D()
+  path.moveTo(x,y)
+  if(vertical)path.bezierCurveTo(x,my,u,my,u,w)
+  else path.bezierCurveTo(mx,y,mx,w,u,w)
+  pen.stroke(path)
+  const size=Math.max(4,10*z),baseX=u-dx*size,baseY=w-dy*size
+  pen.beginPath();pen.moveTo(u,w)
+  pen.lineTo(baseX-dy*size/2,baseY+dx*size/2)
+  pen.lineTo(baseX+dy*size/2,baseY-dx*size/2)
+  pen.closePath();pen.fill()
+  wireHits.push({id:e.id,path,x,y,u,w})
+ }
 }
-svg.querySelectorAll(':scope > path').forEach(p=>p.remove());svg.insertAdjacentHTML('beforeend',paths);world.insertAdjacentHTML('beforeend',labels)
+function wireAt(p){
+ if(wireFrame)lines()
+ const radius=Math.max(10,Math.min(22,12*view.z))
+ pen.save();pen.setTransform(1,0,0,1,0,0);pen.lineWidth=radius*2
+ let id=''
+ for(let i=wireHits.length-1;i>=0;i--){
+  const e=wireHits[i]
+  if(p.x<Math.min(e.x,e.u)-radius||p.x>Math.max(e.x,e.u)+radius||p.y<Math.min(e.y,e.w)-radius||p.y>Math.max(e.y,e.w)+radius)continue
+  if(pen.isPointInStroke(e.path,p.x,p.y)){id=e.id;break}
+ }
+ pen.restore();return id
 }
-function applyView(v){view=views[db.current]={...v};world.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.z+')';stage.style.backgroundPosition=v.x+'px '+v.y+'px';stage.style.backgroundSize=20*v.z+'px '+20*v.z+'px';$('percent').textContent=Math.round(v.z*100)+'%'}
+function applyView(v){view=views[db.current]={...v};world.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.z+')';stage.style.backgroundPosition=v.x+'px '+v.y+'px';stage.style.backgroundSize=20*v.z+'px '+20*v.z+'px';$('percent').textContent=Math.round(v.z*100)+'%';queueLines()}
 function fit(){
 let ns=B().nodes,x=stage.clientWidth/2,y=stage.clientHeight/2
 if(!ns.length)return applyView({x,y,z:1})
@@ -607,7 +668,7 @@ function arrangeBoard(){
   return [n.id,{n,index,x:n.x,y:n.y,width:el.offsetWidth,height:el.offsetHeight,
     hasDetail:!!(n.detail||n.docId),w:el.offsetWidth+24,h:el.offsetHeight+26,parents:[],children:[],level:0,gap:55}]
  }))
- const heights=new Map([...world.querySelectorAll('.edge')].map(el=>[el.dataset.edge,el.offsetHeight]))
+ const heights=new Map([...$('edgeLabels').querySelectorAll('.edge')].map(el=>[el.dataset.edge,el.offsetHeight]))
  for(const e of edges){
   const a=map.get(e.a),b=map.get(e.b)
   a.children.push(b);b.parents.push(a)
@@ -717,6 +778,7 @@ if(e.target.closest('.dock')||e.button===2)return
 stage.setPointerCapture(e.pointerId);let p=pos(e);touches.set(e.pointerId,p)
 if(touches.size>1){endDrag();pinch={...pair(),v:view};return}
 let target=e.target.closest('[data-story],[data-role],[data-to],[data-node],[data-edge]')?.dataset||{},id=e.target.closest('[data-node]')?.dataset.node,n=B().nodes.find(n=>n.id===id)
+if(!n&&!target.edge&&!target.role&&mode==='pointer')target={edge:wireAt(p)}
 drag={p,v:view,target,n,id,x:n?.x,y:n?.y,pan:mode==='hand'||e.button===1||!n}
 if(n&&mode==='pointer'&&!drag.pan)hold=setTimeout(()=>{
  if(!drag||drag.moved||dlg.open)return
@@ -730,7 +792,10 @@ drag=null;touches.clear();cardActions(n)
 },520)
 }
 stage.onpointermove=e=>{
-if(!touches.has(e.pointerId))return
+if(!touches.has(e.pointerId)){
+ if(e.pointerType==='mouse'&&mode==='pointer')stage.style.cursor=e.target===stage&&wireAt(pos(e))?'pointer':''
+ return
+}
 let p=pos(e);touches.set(e.pointerId,p)
 if(pinch&&touches.size>=2){let q=pair(),v=pinch.v;zoom(q.d/pinch.d,q.x,q.y,{...v,x:v.x+q.x-pinch.x,y:v.y+q.y-pinch.y});return}
 if(!drag)return
@@ -738,7 +803,7 @@ let d=drag,dx=p.x-d.p.x,dy=p.y-d.p.y
 if(!d.moved&&Math.hypot(dx,dy)<5)return
 clearTimeout(hold);d.moved=true
 if(d.pan)applyView({...d.v,x:d.v.x+dx,y:d.v.y+dy})
-else if(mode!=='link'){d.old??=copy(db);let el=$('n-'+d.id);el.style.left=(d.n.x=snap(d.x+dx/view.z))+'px';el.style.top=(d.n.y=snap(d.y+dy/view.z))+'px';lines()}
+else if(mode!=='link'){d.old??=copy(db);let el=$('n-'+d.id);el.style.left=(d.n.x=snap(d.x+dx/view.z))+'px';el.style.top=(d.n.y=snap(d.y+dy/view.z))+'px';queueLines()}
 }
 function snap(x){return prefs.snap?Math.round(x/20)*20:x}
 function endDrag(){clearTimeout(hold);if(drag?.old){record(drag.old);save();head()}drag=null}

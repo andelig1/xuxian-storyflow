@@ -7,4 +7,5 @@
 /qa/*
 !/qa/verify.cjs
 !/qa/layout.cjs
+!/qa/connectors.cjs
 node_modules/
