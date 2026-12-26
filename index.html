@@ -526,14 +526,86 @@ applyView({x:x-(left+right)/2*z,y:y+(innerWidth>760?17:-10)-(top+bottom)/2*z,z})
 function zoom(k,x=stage.clientWidth/2,y=stage.clientHeight/2,v=view){let z=Math.min(3,Math.max(.04,v.z*k));applyView({x:x-(x-v.x)*z/v.z,y:y-(y-v.y)*z/v.z,z})}
 
 
+// A group moves by one translation, so its branches stay together.
+function cardBox(a){
+ return {left:a.x-a.width/2,right:a.x+a.width/2+(a.hasDetail&&a.n.type!=='hex'?9:0),
+         top:a.y-a.height/2-(a.hasDetail?12:0),bottom:a.y+a.height/2}
+}
+function intersects(a,b){
+ return a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom
+}
+function nearestShift(a,taken){
+ // Each pair of cards forbids a rectangle of possible translations.
+ // The nearest valid point lies on x=0 or a vertical rectangle boundary.
+ const gap=10,ranges=[],xs=new Set([0])
+ for(const b of taken){
+  const left=b.left-a.right-gap,right=b.right-a.left+gap
+  ranges.push({left,right,top:b.top-a.bottom-gap,bottom:b.bottom-a.top+gap})
+  xs.add(left);xs.add(right)
+ }
+ ranges.sort((a,b)=>a.top-b.top)
+ let best=Infinity,dx=0,dy=0
+ function consider(x,y){
+  const d=x*x+y*y
+  if(d<best){best=d;dx=x;dy=y}
+ }
+ for(const x of [...xs].sort((a,b)=>Math.abs(a)-Math.abs(b))){
+  if(x*x>=best)break
+  // Merge the vertical intervals containing zero at this x.
+  let low=-Infinity,high=-Infinity
+  for(const r of ranges){
+   if(x<=r.left||x>=r.right)continue
+   if(r.top>=high){
+    if(r.top>=0)break
+    low=r.top
+   }
+   high=Math.max(high,r.bottom)
+  }
+  if(low<0&&high>0){consider(x,high);consider(x,low)}
+  else consider(x,0)
+ }
+ return {dx,dy}
+}
+function groupBounds(boxes){
+ return {
+  left:Math.min(...boxes.map(b=>b.left)),right:Math.max(...boxes.map(b=>b.right)),
+  top:Math.min(...boxes.map(b=>b.top)),bottom:Math.max(...boxes.map(b=>b.bottom))
+ }
+}
+function resolveOverlaps(groups,loose){
+ // Connected groups reserve their whole footprint so that two parallel
+ // chains cannot interleave. A note in unused space stays put.
+ const occupied=[],regions=[],pending=[],waiting=[]
+ for(const group of groups){
+  const boxes=group.map(cardBox),bounds=groupBounds(boxes)
+  if(regions.some(b=>intersects(b,bounds)))pending.push({group,bounds})
+  else{regions.push(bounds);occupied.push(...boxes)}
+ }
+ for(const a of loose){
+  const box=cardBox(a)
+  if(occupied.some(b=>intersects(b,box)))waiting.push(a)
+  else{regions.push(box);occupied.push(box)}
+ }
+ for(const {group,bounds} of pending){
+  const {dx,dy}=nearestShift(bounds,regions)
+  for(const a of group){a.x+=dx;a.y+=dy}
+  regions.push(groupBounds(group.map(cardBox)))
+ }
+ for(const a of waiting){
+  const {dx,dy}=nearestShift(cardBox(a),regions)
+  a.x+=dx;a.y+=dy;regions.push(cardBox(a))
+ }
+}
+
 // Pack connected components separately. Each edge prefers its target in a lower layer.
 function arrangeBoard(){
  const {nodes,edges}=B()
  if(mode==='hand')return
- if(nodes.length<2){fit();tip(nodes.length?'已居中显示':'请先添加卡片');return}
- const map=new Map(nodes.map(n=>{
+ if(nodes.length<2){tip(nodes.length?'卡片已在原位':'请先添加卡片');return}
+ const map=new Map(nodes.map((n,index)=>{
   const el=$('n-'+n.id)
-  return [n.id,{n,w:el.offsetWidth+24,h:el.offsetHeight+26,parents:[],children:[],level:0,gap:55}]
+  return [n.id,{n,index,x:n.x,y:n.y,width:el.offsetWidth,height:el.offsetHeight,
+    hasDetail:!!(n.detail||n.docId),w:el.offsetWidth+24,h:el.offsetHeight+26,parents:[],children:[],level:0,gap:55}]
  }))
  const heights=new Map([...world.querySelectorAll('.edge')].map(el=>[el.dataset.edge,el.offsetHeight]))
  for(const e of edges){
@@ -541,8 +613,9 @@ function arrangeBoard(){
   a.children.push(b);b.parents.push(a)
   a.gap=Math.max(a.gap,(heights.get(e.id)||0)+46)
  }
- const groups=[],seen=new Set()
+ const groups=[],loose=[],seen=new Set()
  for(const root of map.values()){
+  if(!root.parents.length&&!root.children.length){loose.push(root);continue}
   if(seen.has(root))continue
   const group=[root];seen.add(root)
   for(const a of group)for(const b of [...a.children,...a.parents]){
@@ -550,7 +623,9 @@ function arrangeBoard(){
   }
   groups.push(group)
  }
- const blocks=groups.map(group=>{
+ for(const group of groups){
+  group.sort((a,b)=>a.index-b.index)
+  const anchor=group.find(a=>!a.parents.length)||group[0]
   const pending=new Set(group),queue=[],rows=[]
   for(const a of group){a.wait=a.parents.length;if(!a.wait)queue.push(a)}
   let i=0
@@ -569,7 +644,7 @@ function arrangeBoard(){
     if(--b.wait===0)queue.push(b)
    }
   }
-  let width=0,height=0
+  let height=0
   for(const row of rows){
    function center(a){
     const inputs=a.parents.filter(b=>b.level<a.level)
@@ -578,27 +653,21 @@ function arrangeBoard(){
    row.sort((a,b)=>center(a)-center(b)||a.n.x-b.n.x)
    const span=row.reduce((sum,a)=>sum+a.w+76,-76)
    const h=Math.max(...row.map(a=>a.h))
-   width=Math.max(width,span)
    let x=-span/2
    for(const a of row){a.x=x+a.w/2;a.y=height+h/2;x+=a.w+76}
    height+=h+(row===rows.at(-1)?0:Math.max(...row.map(a=>a.gap)))
   }
-  return {group,width,height}
- })
- const area=blocks.reduce((sum,b)=>sum+(b.width+76)*(b.height+70),0)
- const ratio=stage.clientWidth/Math.max(240,stage.clientHeight-150)
- const limit=Math.max(...blocks.map(b=>b.width),Math.sqrt(area*ratio))
- let x=0,y=0,rowHeight=0
- for(const block of blocks){
-  if(x&&x+block.width>limit){x=0;y+=rowHeight+70;rowHeight=0}
-  for(const a of block.group){a.x+=x+block.width/2;a.y+=y}
-  rowHeight=Math.max(rowHeight,block.height)
-  x+=block.width+76
+  const offsetX=anchor.n.x-anchor.x,offsetY=anchor.n.y-anchor.y
+  for(const a of group){a.x+=offsetX;a.y+=offsetY}
  }
+ resolveOverlaps(groups,loose)
+ const changes=[...map.values()].filter(a=>Math.abs(a.x-a.n.x)>1e-6||Math.abs(a.y-a.n.y)>1e-6)
+ if(!changes.length){tip('无需调整，已保留原位置');return}
  const before=copy(db)
  layoutViews.set(before,{...view});record(before)
- for(const a of map.values()){a.n.x=Math.round(a.x);a.n.y=Math.round(a.y)}
- refresh();fit();tip('已整理 '+nodes.length+' 张卡片，可撤销')
+ for(const a of changes){a.n.x=a.x;a.n.y=a.y}
+ refresh()
+ tip('已调整 '+changes.length+' 张卡片，可撤销')
 }
 
 let zoomTimer
@@ -925,7 +994,7 @@ for(let e of b.edges){id(e);check(str(e.text)&&[e.a,e.b].every(v=>b.nodes.some(n
 }
 }
 function backup(chosen=project()){if(window.Xuxian){Xuxian.exportJson(chosen.name,JSON.stringify({projectName:chosen.name,...chosen.data}));return}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({projectName:chosen.name,...chosen.data},null,2)],{type:'application/json'}));a.download=chosen.name.replace(/[\\/:*?"<>|]/g,'_')+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function help(){modal('使用教程','<h3>编辑与移动</h3><p>点工具栏首个图标，在 '+I('pointer')+' 编辑和 '+I('hand')+' 仅移动之间切换。宽屏四个图标依次为 '+I('scene')+' 剧情、'+I('hex')+' 选择、'+I('flag')+' 起止、'+I('note')+' 备注。窄屏点 '+I('plus')+' 展开。卡片形状在创建时确定。点卡片可修改标题、正文和颜色，拖动卡片排版。编辑卡片或长文时可切换预览，电脑端可按 Ctrl + S 保存。</p><h3>详细剧情与白板链接</h3><p>编辑模式下长按卡片半秒或右键点击，浮动工具栏中点 '+I('note')+' 编辑详细剧情，点 '+I('jump')+' 添加或修改白板链接。点别处即可收起。在目标白板列表里可搜索白板名或文件夹名，每条链接可单独命名。点目标白板顶部的来源返回。保存剧情后点卡片右上角的文本按钮即可打开。</p><p>打开「文本」标签，在「我的文本」下可新建文件夹或独立文本。选中文件夹后，新内容默认归入该目录。点文本或 ··· 修改标题和所在文件夹。删除卡片时保留长文。</p><h3>从目录拖到卡片</h3><p>在编辑模式下，按住目录里的文本或其他白板名称约半秒，等标签浮起，再拖到高亮的卡片上松开。手机目录会暂时隐藏，拖到空白处可取消。</p><p>拖入白板会添加跳转。拖入文本会关联同一份原文，修改后所有关联卡片同步更新。替换前会询问，旧文仍保存在文本目录。点卡片右上角的文本图标可以解除关联。</p><h3>画布与连线</h3><p>点 '+I('arrange')+' 自动整理当前白板，剧情按连线方向从上往下排列，分支并排显示。点撤销可恢复原布局。点击弹窗外的空白处可关闭当前页面。</p><p>点击卡片底部的链接或白板顶部的来源按钮会记录跳转。点左上角箭头逐层返回，返回到起点后箭头隐藏。从目录手动选择白板会清空返回记录。</p><p>'+I('hand')+' 拖动空白处平移，滚轮或双指缩放。点 '+I('fit')+' 查看全图。缩放窗闲置 5 秒会隐藏，触碰画布或移动鼠标即可重新显示。设置中可完全隐藏缩放窗，双指和滚轮缩放仍可用。手机上可用左上角菜单打开目录。</p><p>'+I('link')+' 选择连线工具，依次点击两张卡片。点击线条或文字即可修改。点空白处退出连线。</p><h3>角色与项目</h3><p>角色池中新建角色后，在文本里输入 @人名 即可引用。点击带下划线的人名查看角色。输入 \\@ 可显示普通 @。</p><p>点击文件夹名称选中目录，新建内容默认放入该目录。点击根目录可取消选择。点击左下角项目按钮，先点选项目，再点「切换」打开。重命名、删除、导入与导出均针对选中项。导入时也可另存为新项目。</p><p>点击目录中的 ··· 可以重命名、移动或在文件夹内新建内容。Ctrl + Z 撤销，Ctrl + Y 重做。</p><p>安卓请直接覆盖安装同签名新版。卸载、清除数据或换设备前请逐个导出。网页版请保留原浏览器和文件路径。</p>')}
+function help(){modal('使用教程','<h3>编辑与移动</h3><p>点工具栏首个图标，在 '+I('pointer')+' 编辑和 '+I('hand')+' 仅移动之间切换。宽屏四个图标依次为 '+I('scene')+' 剧情、'+I('hex')+' 选择、'+I('flag')+' 起止、'+I('note')+' 备注。窄屏点 '+I('plus')+' 展开。卡片形状在创建时确定。点卡片可修改标题、正文和颜色，拖动卡片排版。编辑卡片或长文时可切换预览，电脑端可按 Ctrl + S 保存。</p><h3>详细剧情与白板链接</h3><p>编辑模式下长按卡片半秒或右键点击，浮动工具栏中点 '+I('note')+' 编辑详细剧情，点 '+I('jump')+' 添加或修改白板链接。点别处即可收起。在目标白板列表里可搜索白板名或文件夹名，每条链接可单独命名。点目标白板顶部的来源返回。保存剧情后点卡片右上角的文本按钮即可打开。</p><p>打开「文本」标签，在「我的文本」下可新建文件夹或独立文本。选中文件夹后，新内容默认归入该目录。点文本或 ··· 修改标题和所在文件夹。删除卡片时保留长文。</p><h3>从目录拖到卡片</h3><p>在编辑模式下，按住目录里的文本或其他白板名称约半秒，等标签浮起，再拖到高亮的卡片上松开。手机目录会暂时隐藏，拖到空白处可取消。</p><p>拖入白板会添加跳转。拖入文本会关联同一份原文，修改后所有关联卡片同步更新。替换前会询问，旧文仍保存在文本目录。点卡片右上角的文本图标可以解除关联。</p><h3>画布与连线</h3><p>点 '+I('arrange')+' 自动整理当前白板，剧情按连线方向从上往下排列，分支并排显示。各组以起点原位为准，多个起点时取最早创建的起点，纯回环取最早创建的卡片。孤立卡片保持原位。重叠时才就近挪开，整组一起移动。整理保留当前视角，点撤销可恢复原布局。点击弹窗外的空白处可关闭当前页面。</p><p>点击卡片底部的链接或白板顶部的来源按钮会记录跳转。点左上角箭头逐层返回，返回到起点后箭头隐藏。从目录手动选择白板会清空返回记录。</p><p>'+I('hand')+' 拖动空白处平移，滚轮或双指缩放。点 '+I('fit')+' 查看全图。缩放窗闲置 5 秒会隐藏，触碰画布或移动鼠标即可重新显示。设置中可完全隐藏缩放窗，双指和滚轮缩放仍可用。手机上可用左上角菜单打开目录。</p><p>'+I('link')+' 选择连线工具，依次点击两张卡片。点击线条或文字即可修改。点空白处退出连线。</p><h3>角色与项目</h3><p>角色池中新建角色后，在文本里输入 @人名 即可引用。点击带下划线的人名查看角色。输入 \\@ 可显示普通 @。</p><p>点击文件夹名称选中目录，新建内容默认放入该目录。点击根目录可取消选择。点击左下角项目按钮，先点选项目，再点「切换」打开。重命名、删除、导入与导出均针对选中项。导入时也可另存为新项目。</p><p>点击目录中的 ··· 可以重命名、移动或在文件夹内新建内容。Ctrl + Z 撤销，Ctrl + Y 重做。</p><p>安卓请直接覆盖安装同签名新版。卸载、清除数据或换设备前请逐个导出。网页版请保留原浏览器和文件路径。</p>')}
 refresh()
 </script></body></html>
 
