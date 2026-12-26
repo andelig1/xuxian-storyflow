@@ -4,6 +4,7 @@
 *.jks
 *.keystore
 *.png
+!/docs/screenshots/*.png
 /qa/*
 !/qa/verify.cjs
 !/qa/layout.cjs
