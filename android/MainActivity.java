@@ -42,7 +42,22 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        final android.util.AtomicFile store=new android.util.AtomicFile(new File(getFilesDir(),"projects.json"));
         web.addJavascriptInterface(new Object(){
+            @JavascriptInterface public String readLibrary(){
+                try{return new String(store.readFully(),StandardCharsets.UTF_8);}
+                catch(FileNotFoundException missing){return "";}
+                catch(IOException e){return "invalid";}
+            }
+            @JavascriptInterface public boolean saveLibrary(String data){
+                FileOutputStream out=null;
+                try{
+                    out=store.startWrite();
+                    out.write(data.getBytes(StandardCharsets.UTF_8));
+                    store.finishWrite(out);
+                    return true;
+                }catch(IOException e){store.failWrite(out);return false;}
+            }
             @JavascriptInterface public void exportJson(String name,String json){
                 runOnUiThread(()->{
                     pending=json;
@@ -74,6 +89,6 @@ public class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{let d=[...document.querySelectorAll('dialog[open]')].pop();if(d)d.close();else if(document.body.classList.contains('open'))drawer(false);else if(mode!=='pointer')setMode('pointer');else return false;return true})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
+        web.evaluateJavascript("(()=>{let d=[...document.querySelectorAll('dialog[open]')].pop();if(d)d.close();else if(document.body.classList.contains('open'))drawer(false);else if(!$('cardOptions').hidden)$('cardOptions').hidden=true;else if(mode==='link')setMode('pointer');else return false;return true})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
     }
 }

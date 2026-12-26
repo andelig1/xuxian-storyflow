@@ -13,13 +13,22 @@ body.plain #stage{background-image:none}body.large .node .body{font-size:18px}bo
 .dark :is(.tabs,.preview,.projectActions button,button:hover,.row:hover){background-color:#363742;color:#eee}
 .dark :is(.on,.row.selected,.row.target,#incoming button){background-color:#53352f;color:#ffb59e}
 .dark :is(label,small,.muted,.bar,.tabs button,.preview.body){color:#c0bdca}.dark .node{color:#302f35}.dark .node .jump:hover{background:#0001;color:var(--ink)}.dark .primary:hover{background:var(--red)}.dark .face{filter:brightness(.85)}.dark .row.current{color:#ffab98}
+#stage{container-type:inline-size}
+.tools .compact{display:none}.tools .create,.tools .toggle{width:auto;padding:0 11px;font-size:13px}
+#cardOptions{right:0;top:calc(100% + 8px);display:grid;grid-template-columns:1fr 1fr;width:205px}
+#cardOptions button{width:auto;height:44px}#cardOptions[hidden]{display:none}
+@container(max-width:565px){.tools .create{display:none}.tools .compact{display:inline-flex;width:auto;padding:0 12px}}
+@media(max-width:760px){#cardOptions{top:auto;bottom:calc(100% + 8px)}}
+.detailBtn{position:absolute;right:-9px;top:-12px;background:var(--fill);border:1.5px solid var(--stroke);color:var(--ink);box-shadow:0 2px 4px #2222;border-radius:12px;width:38px;height:38px}.detailBtn:hover{background:var(--fill);filter:brightness(.95)}.hex .detailBtn{right:4px}.node{-webkit-touch-callout:none;-webkit-user-select:none}
+#texts{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.textItem small{display:block;font-weight:400}.textItem{height:auto!important;min-height:44px}
+#detail{height:38dvh;min-height:130px;line-height:1.8}
 </style>
 <body><div id="app"><div id="shade" onclick="drawer(false)"></div><aside><div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#db5341"/><path d="M10 9v10q0 7 7 7h8M10 18h7q8 0 8-8" fill="none" stroke="white" stroke-width="2.5"/><g fill="white"><circle cx="10" cy="9" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="25" cy="26" r="3"/></g></svg>叙线<span class="grow"></span><button class="mobile" onclick="drawer(false)" data-i="close"></button></div><div id="tabs" class="tabs"></div><div id="bar" class="bar"></div><div id="tree" class="grow"></div><footer><button id="projectSwitch" onclick="files()" title="切换项目" class="grow" data-i="box"><span class="grow cut"><small>当前项目</small><strong class="cut" id="projectName"></strong></span><span id="switchIcon"></span></button><button title="项目导入导出" onclick="files()" data-i="more"></button><small id="saved"></small></footer></aside>
 <main><header id="head"></header><div id="incoming"></div><div id="stage" class="grow" tabindex="0"><div id="world"></div><div id="tools" class="dock tools"></div><div class="dock zoom"><button title="缩小" onclick="zoom(.83)" data-i="minus"></button><button id="percent" onclick="zoom(1/view.z)"></button><button title="放大" onclick="zoom(1.2)" data-i="plus"></button><hr><button title="适应画布" onclick="fit()" data-i="fit"></button></div><div class="dock help"><button title="操作说明" onclick="help()" data-i="help"></button></div><div id="tip"></div></div></main></div><dialog id="dlg"></dialog>
 <script>
 'use strict'
 const $=id=>document.getElementById(id),stage=$('stage'),world=$('world'),dlg=$('dlg'),uid=()=>crypto.randomUUID?.()||Math.random().toString(36).slice(2),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
-const icons={gear:"M10 2h4l.7 3 2 .9 2.7-1.3 2 3.5-2.3 2v3.8l2.3 2-2 3.5-2.7-1.3-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.3-2-3.5 2.3-2v-3.8l-2.3-2 2-3.5 2.7 1.3 2-.9z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",board:"M3 4h18v16H3zM3 10h18M10 10v10",people:"M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 6M17 14q5 1 4 7",folder:"M2 6q0-2 2-2h6l2 3h8q2 0 2 2v10H2z",newfolder:"M2 6V4h8l2 3h10v12H2zM9 13h6m-3-3v6",plus:"M5 12h14M12 5v14",minus:"M5 12h14",down:"M6 9l6 6 6-6",right:"M9 6l6 6-6 6",more:"M5 12h.1m6.9 0h.1m6.9 0h.1",box:"M3 4h18v5H3zM5 9v11h14V9M10 13h4",undo:"M9 4L3 10l6 6M3 10h11q7 0 7 9",redo:"M15 4l6 6-6 6m6-6H10q-7 0-7 9",pointer:"M4 3l6 18 3-8 8-3z",hand:"M7 13V6a1.6 1.6 0 0 1 3-1v6-8a1.6 1.6 0 0 1 3 0v8-7a1.6 1.6 0 0 1 3 0v8-5a1.6 1.6 0 0 1 3 0v8q0 7-7 7-4 0-6-4l-4-6q1-3 5 1",link:"M3 18h5q4 0 4-4v-4q0-4 4-4h5m-4-4 4 4-4 4",fit:"M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01",close:"M5 5l14 14M5 19L19 5",menu:"M3 5h18M3 12h18M3 19h18",flag:"M5 22V3q4-2 8 0t7 0v10q-4 2-8 0t-7 0",scene:"M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8h.2",hex:"M12 2l10 10-10 10L2 12zM12 8v5m0 3h.01",jump:"M5 19L19 5M7 5h12v12",note:"M4 3h16v18H4zM8 9h8m-8 5h5",back:"M21 12H3m7-7-7 7 7 7",copy:"M8 8h13v13H8zM4 16H3V3h13v1"}
+const icons={up:"M6 15l6-6 6 6",gear:"M10 2h4l.7 3 2 .9 2.7-1.3 2 3.5-2.3 2v3.8l2.3 2-2 3.5-2.7-1.3-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.3-2-3.5 2.3-2v-3.8l-2.3-2 2-3.5 2.7 1.3 2-.9z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",board:"M3 4h18v16H3zM3 10h18M10 10v10",people:"M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 6M17 14q5 1 4 7",folder:"M2 6q0-2 2-2h6l2 3h8q2 0 2 2v10H2z",newfolder:"M2 6V4h8l2 3h10v12H2zM9 13h6m-3-3v6",plus:"M5 12h14M12 5v14",minus:"M5 12h14",down:"M6 9l6 6 6-6",right:"M9 6l6 6-6 6",more:"M5 12h.1m6.9 0h.1m6.9 0h.1",box:"M3 4h18v5H3zM5 9v11h14V9M10 13h4",undo:"M9 4L3 10l6 6M3 10h11q7 0 7 9",redo:"M15 4l6 6-6 6m6-6H10q-7 0-7 9",pointer:"M4 3l6 18 3-8 8-3z",hand:"M7 13V6a1.6 1.6 0 0 1 3-1v6-8a1.6 1.6 0 0 1 3 0v8-7a1.6 1.6 0 0 1 3 0v8-5a1.6 1.6 0 0 1 3 0v8q0 7-7 7-4 0-6-4l-4-6q1-3 5 1",link:"M3 18h5q4 0 4-4v-4q0-4 4-4h5m-4-4 4 4-4 4",fit:"M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01",close:"M5 5l14 14M5 19L19 5",menu:"M3 5h18M3 12h18M3 19h18",flag:"M5 22V3q4-2 8 0t7 0v10q-4 2-8 0t-7 0",scene:"M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8h.2",hex:"M12 2l10 10-10 10L2 12zM12 8v5m0 3h.01",jump:"M5 19L19 5M7 5h12v12",note:"M4 3h16v18H4zM8 9h8m-8 5h5",back:"M21 12H3m7-7-7 7 7 7",copy:"M8 8h13v13H8zM4 16H3V3h13v1"}
 const I=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?3.5:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>',btn=(i,t,fn,c='',s='')=>'<button class="'+c+'" title="'+esc(t)+'" aria-label="'+esc(t)+'" onclick="'+fn+'">'+I(i)+s+'</button>'
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',I(e.dataset.i)))
 const colors=['#eee9ff #b7a5ef #674cb3','#ffe9ed #eda4b4 #b74263','#e4f1ff #96bbea #365fa7','#dff5ec #87cbb1 #21755c','#fff1ce #eab95e #946014','#ffeadb #eeab82 #ae5129','#f8f8fa #b5b6c0 #595968'],paint=i=>colors[i].split(' ').map((v,j)=>['--fill:','--stroke:','--ink:'][j]+v).join(';'),types={scene:'剧情',hex:'选择',pill:'起止',note:'备注'}
@@ -28,7 +37,20 @@ function sample(){return {current:'b',folders:[{id:'f',name:'潮汐来信',paren
 const key='xuxian-v1',copy=structuredClone
 let db,role=false,collapsed=new Set(),past=[],future=[],trail=[],mode='pointer',source='',view={x:0,y:0,z:1},views={},timer
 let library,selected=['',''],sessions=new Map()
-try{library=JSON.parse(localStorage.getItem(key))}catch{}
+let original
+try{original=localStorage.getItem(key)}catch{}
+try{library=JSON.parse(original)}catch{}
+if(window.Xuxian?.readLibrary){
+ try{
+ const raw=Xuxian.readLibrary()
+ const fallback=raw&&JSON.parse(raw)
+ if(fallback&&(!library||(fallback.revision||0)>(library.revision||0)))library=fallback
+ }catch{if(!library)original='unreadable'}
+}
+if(original&&!library){
+ document.body.textContent='无法读取已保存的项目。已停止写入以保护原始数据，请勿卸载或清除数据。'
+ throw Error('Cannot read library')
+}
 if(!library?.projects){
  const initial=library||sample()
  library={version:2,active:'first',projects:[{id:'first',name:library?'我的项目':'潮汐来信',data:initial}]}
@@ -38,14 +60,23 @@ db=project().data
 const target=()=>selected[+role]
 function chooseFolder(id){selected[+role]=id;collapsed.delete(id);side()}
 const B=()=>db.boards.find(b=>b.id===db.current),items=()=>role?db.roles:db.boards,folder=id=>db.folders.find(f=>f.id===id),findBoard=id=>db.boards.find(b=>b.id===id),path=id=>id?[...path(folder(id).parent),folder(id).name]:[],full=o=>[...path(o.parent),o.name].join(' / ')
-function save(){project().data=db;try{localStorage.setItem(key,JSON.stringify(library));$('saved').textContent='本地已保存'}catch{$('saved').textContent='保存失败，请导出'}}
+function save(){
+ project().data=db
+ library.revision=(library.revision||0)+1
+ const json=JSON.stringify(library)
+ let saved=false
+ try{localStorage.setItem(key,json);saved=true}catch{}
+ if(window.Xuxian?.saveLibrary)try{saved=Xuxian.saveLibrary(json)||saved}catch{}
+ $('saved').textContent=saved?'本地已保存':'保存失败，请导出'
+ if(!saved)tip('无法保存，请立即导出项目')
+}
 function record(old=copy(db)){past.push(old);if(past.length>60)past.shift();future=[]}
 function change(fn){record();fn();refresh()}
 function historyStep(from,to){if(!from.length)return;to.push(copy(db));db=from.pop();refresh()}
-function refresh(){tip();mode='pointer';source='';save();side();head();draw();if(!views[db.current])fit();else applyView(views[db.current])}
+function refresh(){tip();if(mode!=='hand')mode='pointer';source='';save();side();head();draw();if(!views[db.current])fit();else applyView(views[db.current])}
 function drawer(v){document.body.classList.toggle('open',v)}
-function go(id,back=false){if(!findBoard(id)){head();return};drawer(false);if(id!==db.current&&!back)trail.push(db.current);db.current=id;selected[0]=B().parent;for(let a=B().parent;a;a=folder(a).parent)collapsed.delete(a);mode='pointer';refresh()}
-function head(){let b=B();incoming();$('head').innerHTML=btn('menu','目录','drawer(true)','mobile')+(trail.length?btn('back','返回上一块白板','go(trail.pop(),true)'):'')+(b.parent?'<span class="desktop muted cut" style="max-width:25%">'+esc(path(b.parent).join(' / '))+'</span><span class="desktop muted">'+I('right')+'</span>':'')+'<b class="grow cut">'+esc(b.name)+'</b>'+btn('undo','撤销','historyStep(past,future)')+btn('redo','重做','historyStep(future,past)')+btn('gear','设置','settings()')+'<hr class="desktop">'+btn('plus','添加卡片','editNode()','primary','<span class="desktop">添加卡片</span><span class="mobile">卡片</span>');$('head').querySelector('[title=撤销]').disabled=!past.length;$('head').querySelector('[title=重做]').disabled=!future.length;tools()}
+function go(id,back=false){if(!findBoard(id)){head();return};drawer(false);if(id!==db.current&&!back)trail.push(db.current);db.current=id;selected[0]=B().parent;for(let a=B().parent;a;a=folder(a).parent)collapsed.delete(a);refresh()}
+function head(){let b=B();incoming();$('head').innerHTML=btn('menu','目录','drawer(true)','mobile')+(trail.length?btn('back','返回上一块白板','go(trail.pop(),true)'):'')+(b.parent?'<span class="desktop muted cut" style="max-width:25%">'+esc(path(b.parent).join(' / '))+'</span><span class="desktop muted">'+I('right')+'</span>':'')+'<b class="grow cut">'+esc(b.name)+'</b>'+btn('undo','撤销','historyStep(past,future)')+btn('redo','重做','historyStep(future,past)')+btn('gear','设置','settings()');$('head').querySelector('[title=撤销]').disabled=!past.length;$('head').querySelector('[title=重做]').disabled=!future.length;tools()}
 function switchTab(v){role=v;side()}
 function side(){
 $('projectName').textContent=project().name
@@ -63,6 +94,7 @@ let icon=f?I('folder'):role?'<span class="avatar" style="background:'+colors[o.c
 return '<div class="row '+state+'">'+fold+'<button class="'+(f?'directory grow':'')+'" onclick="'+(f?'chooseFolder':role?'openRole':'go')+'(\''+id+'\')">'+icon+'<span class="cut">'+esc(o.name)+'</span></button>'+btn('more','管理 '+o.name,"manage("+f+",'"+id+"')",'more')+'</div>'+(f&&open?'<div class="indent">'+tree(id)+'</div>':'')
 }).join('')}
 $('tree').innerHTML=tree('')||'<center class="muted">点击 + 新建</center>'
+if(!role)textFolder()
 }
 function openRole(id){chooseFolder(db.roles.find(r=>r.id===id).parent);profile(id)}
 function toggleFolder(id){
@@ -74,8 +106,53 @@ side()
 function rich(s){s=s.replaceAll('\\\\@','\\@');let out='',rs=[...db.roles].sort((a,b)=>b.name.length-a.name.length);for(let i=0;i<s.length;){if(s[i]==='\\'&&s[i+1]==='@'){out+='@';i+=2;continue}let r=s[i]==='@'&&rs.find(r=>s.startsWith(r.name,i+1));if(r){out+='<span class="mention" data-role="'+r.id+'">'+esc(r.name)+'</span>';i+=r.name.length+1}else out+=esc(s[i++])}return out}
 
 
-function cardMenu(){
- modal('添加卡片',Object.entries(types).map(([k,t])=>'<button type="button" class="wide" onclick="editNode(null,\''+k+'\')">'+I(k==='pill'?'flag':k)+t+'卡片</button>').join(''))
+
+function textFolder(){
+ const box=document.createElement('section');box.id='texts'
+ const closed=collapsed.has('_texts')
+ box.innerHTML='<div class="row"><button id="textFolder">'+I(closed?'right':'down')+I('folder')+'文本</button>'+btn('plus','新建文本','writeText()')+'</div>'
+ $('tree').append(box)
+ $('textFolder').onclick=()=>{if(closed)collapsed.delete('_texts');else collapsed.add('_texts');side()}
+ if(closed)return
+ let list=document.createElement('div');list.className='indent';box.append(list)
+ function entry(name,sub,open){
+ const row=document.createElement('div');row.className='row'
+ row.innerHTML='<button class="textItem">'+I('note')+'<span class="grow cut">'+rich(name)+'<small class="cut">'+esc(sub)+'</small></span></button>'
+ row.firstChild.onclick=open;list.append(row)
+ }
+ for(let b of db.boards)for(let n of b.nodes)if(n.detail)entry(n.title||'无标题',b.name,()=>writeText(n,b))
+ for(let t of db.texts||[])entry(t.name,'独立文本',()=>writeText(t))
+}
+function detach(nodes){
+ for(let n of nodes)if(n.detail)(db.texts??=[]).push({id:uid(),name:n.title||'无标题',text:n.detail})
+}
+function writeText(item,b){
+ let linked=!!b
+ modal(linked?'详细剧情':item?'编辑文本':'新建文本',
+ (linked?'<p class="muted">'+esc(b.name)+' / '+rich(item.title||'无标题')+'</p>':field('docName','标题',item?.name))+
+ field('detail','正文 · 支持 @人名',linked?item.detail:item?.text,10,true)+
+ '<details><summary>阅读预览</summary><div class="preview body" id="preview"></div></details>',()=>{
+ let text=$('detail').value
+ if(!linked&&!val('docName'))return err('请填写标题')
+ if(linked&&!text.trim())return err('请填写详细剧情，或使用删除按钮移除已有文本')
+ finish(()=>{collapsed.delete('_texts');if(linked)item.detail=text
+ else if(item)Object.assign(item,{name:val('docName'),text})
+ else (db.texts??=[]).push({id:uid(),name:val('docName'),text})})
+ },item&&(!linked||item.detail)?()=>{if(confirm('删除这篇文本？'))finish(()=>{if(linked)item.detail='';else db.texts.splice(db.texts.indexOf(item),1)})}:null)
+ const preview=()=>$('preview').innerHTML=rich($('detail').value)
+ $('detail').addEventListener('input',preview);preview()
+}
+function cardActions(n){
+ modal('卡片操作','<button type="button" class="wide" id="storyAction">'+I('note')+(n.detail?'编辑详细剧情':'添加详细剧情')+'</button><button type="button" class="wide" id="jumpAction">'+I('jump')+'添加白板链接</button><button type="button" class="wide" id="editAction">'+I('scene')+'编辑卡片</button>')
+ $('storyAction').onclick=()=>writeText(n,B())
+ $('editAction').onclick=()=>editNode(n)
+ $('jumpAction').onclick=()=>{
+ modal('白板链接','<div id="destinations"></div><button type="button" class="on" onclick="addLink()" '+(db.boards.length===1?'disabled>请先创建其他白板':' >＋ 添加跳转')+'</button>',()=>finish(()=>{
+ n.to='';n.links=[...dlg.querySelectorAll('.destination')].map(row=>({to:row.children[0].value,name:row.children[1].value.trim()}))
+ }))
+ links(n).forEach(addLink)
+ if(!links(n).length&&db.boards.length>1)addLink()
+ }
 }
 function links(n){return n.links??(n.to?[{to:n.to,name:''}]:[])}
 function incoming(){
@@ -96,7 +173,7 @@ function addLink(l={to:'',name:''}){
 function draw(){
 world.innerHTML='<svg id="edges"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#8c8b96"/></marker></defs></svg>'+B().nodes.map(n=>{
 let simple=['pill','hex'].includes(n.type)
-return '<div class="node '+n.type+(source===n.id?' active':'')+'" data-node="'+n.id+'" id="n-'+n.id+'" style="'+paint(n.color)+';left:'+n.x+'px;top:'+n.y+'px"><div class="face">'+(simple?'':'<div class="kind">'+I(n.type)+types[n.type]+'<span class="grow"></span>'+(n.detail?I('note'):'')+'</div>')+'<div class="title">'+(simple?I(n.type==='pill'?'flag':'hex'):'')+'<span class="clip">'+rich(n.title)+'</span></div>'+(n.text?'<div class="body clip">'+rich(n.text)+'</div>':'')+links(n).map(l=>'<button class="jump" data-to="'+l.to+'">'+I('board')+'<span class="grow cut">'+esc(l.name||findBoard(l.to).name)+'</span>'+I('jump')+'</button>').join('')+'</div></div>'
+return '<div class="node '+n.type+(source===n.id?' active':'')+'" data-node="'+n.id+'" id="n-'+n.id+'" style="'+paint(n.color)+';left:'+n.x+'px;top:'+n.y+'px"><div class="face">'+(simple?'':'<div class="kind">'+I(n.type)+types[n.type]+'<span class="grow"></span>'+'</div>')+'<div class="title">'+(simple?I(n.type==='pill'?'flag':'hex'):'')+'<span class="clip">'+rich(n.title)+'</span></div>'+(n.text?'<div class="body clip">'+rich(n.text)+'</div>':'')+links(n).map(l=>'<button class="jump" data-to="'+l.to+'">'+I('board')+'<span class="grow cut">'+esc(l.name||findBoard(l.to).name)+'</span>'+I('jump')+'</button>').join('')+'</div>'+(n.detail?'<button class="detailBtn" title="详细剧情" data-story="'+n.id+'">'+I('note')+'</button>':'')+'</div>'
 }).join('')
 lines()
 }
@@ -125,18 +202,46 @@ let z=Math.max(.04,Math.min(1,(2*x-36)/(right-left),(2*y-172)/(bottom-top)))
 applyView({x:x-(left+right)/2*z,y:y+(innerWidth>760?17:-10)-(top+bottom)/2*z,z})
 }
 function zoom(k,x=stage.clientWidth/2,y=stage.clientHeight/2,v=view){let z=Math.min(3,Math.max(.04,v.z*k));applyView({x:x-(x-v.x)*z/v.z,y:y-(y-v.y)*z/v.z,z})}
-function tools(){$('tools').innerHTML=['pointer','hand','link'].map((m,i)=>btn(m,['选择与编辑','平移画布','连接卡片'][i],"setMode('"+m+"')",mode===m?'on':'')).join('')+'<hr>'+btn('copy','更多卡片','cardMenu()');stage.style.cursor=mode==='hand'?'grab':mode==='link'?'crosshair':''}
+
+function tools(){
+ const locked=mode==='hand'
+ const choices=Object.entries(types).map(([k,t])=>btn(k==='pill'?'flag':k,'添加'+t+'卡片',"createCard('"+k+"')",'create',t)).join('')
+ $('tools').innerHTML=btn(locked?'hand':'pointer',locked?'开启编辑':'关闭编辑',"setMode(mode==='hand'?'pointer':'hand')",'toggle '+(locked?'':'on'),locked?'移动':'编辑')+
+ btn('link','连接卡片',"setMode(mode==='link'?'pointer':'link')",mode==='link'?'on':'')+'<hr>'+choices+
+ btn('plus','添加卡片',"$('cardOptions').hidden=!$('cardOptions').hidden",'compact','卡片'+I(innerWidth<=760?'up':'down'))+
+ '<div hidden class="dock" id="cardOptions">'+choices.replaceAll('class="create"','class="choice"')+'</div>'
+ $('tools').querySelectorAll('button:not(.toggle)').forEach(el=>el.disabled=locked)
+ $('tools').querySelector('.toggle').setAttribute('aria-pressed',String(!locked))
+ stage.style.cursor=locked?'grab':mode==='link'?'crosshair':''
+}
+function createCard(k){$('cardOptions').hidden=true;editNode(null,k)}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tools')&&$('cardOptions'))$('cardOptions').hidden=true})
 function tip(t=''){clearTimeout(timer);$('tip').textContent=t;if(t&&mode!=='link')timer=setTimeout(()=>tip(),2400)}
 function setMode(m){mode=m;source='';tools();draw();tip(m==='link'?'依次点选起点和终点卡片':'')}
-let touches=new Map(),drag,pinch
+let touches=new Map(),drag,pinch,hold
+stage.oncontextmenu=e=>{
+ const el=e.target.closest('[data-node]');if(!el)return
+ e.preventDefault()
+ if(mode==='pointer'&&!dlg.open&&!touches.size)cardActions(B().nodes.find(n=>n.id===el.dataset.node))
+}
 function pair(){let [a,b]=[...touches.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}}
 function pos(e){let r=stage.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 stage.onpointerdown=e=>{
 if(e.target.closest('.dock')||e.button===2)return
 stage.setPointerCapture(e.pointerId);let p=pos(e);touches.set(e.pointerId,p)
 if(touches.size>1){endDrag();pinch={...pair(),v:view};return}
-let target=e.target.closest('[data-role],[data-to],[data-node],[data-edge]')?.dataset||{},id=e.target.closest('[data-node]')?.dataset.node,n=B().nodes.find(n=>n.id===id)
+let target=e.target.closest('[data-story],[data-role],[data-to],[data-node],[data-edge]')?.dataset||{},id=e.target.closest('[data-node]')?.dataset.node,n=B().nodes.find(n=>n.id===id)
 drag={p,v:view,target,n,id,x:n?.x,y:n?.y,pan:mode==='hand'||e.button===1||!n}
+if(n&&mode==='pointer'&&!drag.pan)hold=setTimeout(()=>{
+ if(!drag||drag.moved||dlg.open)return
+ if(e.pointerType==='touch'){
+ const stop=evt=>{if(evt.cancelable)evt.preventDefault();cleanup()}
+ const cleanup=()=>{document.removeEventListener('touchend',stop,true);document.removeEventListener('touchcancel',cleanup,true)}
+ document.addEventListener('touchend',stop,{capture:true,passive:false})
+ document.addEventListener('touchcancel',cleanup,true)
+}
+drag=null;touches.clear();cardActions(n)
+},520)
 }
 stage.onpointermove=e=>{
 if(!touches.has(e.pointerId))return
@@ -145,12 +250,12 @@ if(pinch&&touches.size>=2){let q=pair(),v=pinch.v;zoom(q.d/pinch.d,q.x,q.y,{...v
 if(!drag)return
 let d=drag,dx=p.x-d.p.x,dy=p.y-d.p.y
 if(!d.moved&&Math.hypot(dx,dy)<5)return
-d.moved=true
+clearTimeout(hold);d.moved=true
 if(d.pan)applyView({...d.v,x:d.v.x+dx,y:d.v.y+dy})
 else if(mode!=='link'){d.old??=copy(db);let el=$('n-'+d.id);el.style.left=(d.n.x=snap(d.x+dx/view.z))+'px';el.style.top=(d.n.y=snap(d.y+dy/view.z))+'px';lines()}
 }
 function snap(x){return prefs.snap?Math.round(x/20)*20:x}
-function endDrag(){if(drag?.old){record(drag.old);save();head()}drag=null}
+function endDrag(){clearTimeout(hold);if(drag?.old){record(drag.old);save();head()}drag=null}
 stage.onpointerup=stage.onpointercancel=e=>{
 touches.delete(e.pointerId);if(touches.size<2)pinch=null
 let d=drag;endDrag();if(!d||d.moved||e.type==='pointercancel'||mode==='hand')return
@@ -161,11 +266,11 @@ if(!source){source=d.id;draw();tip('点选终点卡片');return}
 if(d.id===source)return setMode('pointer')
 let a=source;setMode('pointer');editEdge(B().edges.find(l=>l.a===a&&l.b===d.id),a,d.id);return
 }
-if(t.role)profile(t.role);else if(t.to)go(t.to);else if(t.edge)editEdge(B().edges.find(l=>l.id===t.edge));else if(d.n)editNode(d.n)
+if(t.story)writeText(d.n,B());else if(t.role)profile(t.role);else if(t.to)go(t.to);else if(t.edge)editEdge(B().edges.find(l=>l.id===t.edge));else if(d.n)editNode(d.n)
 }
 stage.addEventListener('wheel',e=>{if(e.target.closest('.dock'))return;e.preventDefault();let p=pos(e);zoom(Math.exp(-e.deltaY*.0015),p.x,p.y)},{passive:false})
-window.onresize=()=>{if(!dlg.open)fit()}
-document.onkeydown=e=>{if(dlg.open)return;if(e.key==='Escape'){drawer(false);setMode('pointer')}if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();e.shiftKey||e.key==='y'?historyStep(future,past):historyStep(past,future)}}
+window.onresize=()=>{if(!dlg.open){tools();fit()}}
+document.onkeydown=e=>{if(dlg.open)return;if(e.key==='Escape'){drawer(false);if(mode!=='hand')setMode('pointer')}if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();e.shiftKey||e.key==='y'?historyStep(future,past):historyStep(past,future)}}
 function modal(title,html,ok,del,extra=''){
 dlg.innerHTML='<form id="form"><div class="bar" style="padding:0;color:inherit"><h2 class="grow cut">'+esc(title)+'</h2><button type="button" onclick="dlg.close()">'+I('close')+'</button></div>'+html+'<div id="err" class="danger"></div>'+(ok?'<div class="bar actions" style="padding-left:0;padding-right:0;font-size:14px;color:inherit">'+(del?'<button type="button" id="del" class="danger">删除</button>':'')+extra+'<span class="grow"></span><button type="button" onclick="dlg.close()">取消</button><button class="primary">保存</button></div>':'')+'</form>'
 $('form').onsubmit=e=>{e.preventDefault();if(ok)ok()}
@@ -195,7 +300,8 @@ let data={name,parent,id:k}
 if(f)data.role=role
 else if(role){data.text=val('text');data.color=+val('color');if(o&&name!==o.name){let names=db.roles.map(r=>r.name).sort((a,b)=>b.length-a.length);function rename(s){let t='';for(let i=0;i<s.length;){let m=s[i]==='@'&&s[i-1]!=='\\'&&names.find(n=>s.startsWith(n,i+1));if(m){t+='@'+(m===o.name?name:m);i+=m.length+1}else t+=s[i++]}return t}
 for(let b of db.boards)for(let n of [...b.nodes,...b.edges])for(let key of ['title','text','detail'])if(n[key])n[key]=rename(n[key])
-for(let r of [...db.roles,data])r.text=rename(r.text)
+for(let doc of db.texts||[])doc.name=rename(doc.name)
+for(let r of [...db.roles,...(db.texts||[]),data])r.text=rename(r.text)
 }}
 else if(!o)Object.assign(data,board(k,name,parent))
 if(o)Object.assign(o,data);else (f?db.folders:items()).push(data)
@@ -206,7 +312,7 @@ if(!f&&!role)db.current=k
 },o?()=>{
 if(!f&&!role&&db.boards.length===1)return err('至少保留一块白板')
 if(!confirm('删除「'+o.name+'」？'+(f?'内容将移到上一级。':role?'引用将变为普通文本。':'其中的卡片和连线将一并删除。')))return
-finish(()=>{let list=f?db.folders:items();list.splice(list.indexOf(o),1);if(f){for(let a of [...db.folders,...items()])if(a.parent===id)a.parent=o.parent}else if(!role){for(let b of db.boards)for(let n of b.nodes){n.links=links(n).filter(l=>l.to!==id);n.to=''}if(db.current===id)db.current=db.boards[0].id;trail=trail.filter(v=>v!==id)}})
+finish(()=>{let list=f?db.folders:items();list.splice(list.indexOf(o),1);if(f){for(let a of [...db.folders,...items()])if(a.parent===id)a.parent=o.parent}else if(!role){detach(o.nodes);for(let b of db.boards)for(let n of b.nodes){n.links=links(n).filter(l=>l.to!==id);n.to=''}if(db.current===id)db.current=db.boards[0].id;trail=trail.filter(v=>v!==id)}})
 }:null)
 }
 function profile(id){
@@ -228,14 +334,13 @@ modal(o?'编辑连线':'连接卡片',field('text','连线文字（可留空，�
 function editNode(o,type='scene'){
 let n=o||node(uid(),(stage.clientWidth/2-view.x)/view.z,(stage.clientHeight/2-view.y)/view.z,'','',type,{scene:0,hex:4,note:5}[type])
 if(!o)while(B().nodes.some(a=>Math.abs(a.x-n.x)<265&&Math.abs(a.y-n.y)<180)){if(innerWidth<=760)n.y+=225;else n.x+=285}
-modal(o?'编辑卡片':'添加卡片',field('name','标题',n.title,0,true)+'<label>形状</label><select id="type">'+Object.keys(types).map(t=>opt(t,types[t]+' · '+({scene:'圆角矩形',hex:'六边形',pill:'胶囊',note:'方形'})[t],n.type)).join('')+'</select>'+palette(n.color)+field('text','正文 · 输入 @人名 引用角色，\\@ 显示普通 @',n.text,3,true)+'<details><summary>详细剧情'+(n.detail?' · '+n.detail.length+' 字':'')+'</summary>'+field('detail','展开记录对白、条件或伏笔',n.detail,7,true)+'</details><label>链接到白板</label><div id="destinations"></div><button type="button" class="on" onclick="addLink()" '+(db.boards.length===1?'disabled>请先创建其他白板':' >＋ 添加跳转')+'</button>'+(o?'<details><summary>阅读完整文本</summary><div class="preview body" id="preview"></div></details>':''),()=>{
+modal(o?'编辑卡片':'添加卡片',field('name','标题',n.title,0,true)+'<label>形状</label><select id="type">'+Object.keys(types).map(t=>opt(t,types[t]+' · '+({scene:'圆角矩形',hex:'六边形',pill:'胶囊',note:'方形'})[t],n.type)).join('')+'</select>'+palette(n.color)+field('text','正文 · 输入 @人名 引用角色，\\@ 显示普通 @',n.text,3,true)+(o?'<details><summary>阅读完整文本</summary><div class="preview body" id="preview"></div></details>':''),()=>{
 if(!val('name')&&!val('text'))return err('请填写标题或正文')
-finish(()=>{Object.assign(n,{title:val('name'),text:val('text'),detail:val('detail'),type:val('type'),color:+val('color'),to:'',links:[...dlg.querySelectorAll('.destination')].map(row=>({to:row.children[0].value,name:row.children[1].value.trim()}))});if(!o)B().nodes.push(n)})
+finish(()=>{Object.assign(n,{title:val('name'),text:val('text'),type:val('type'),color:+val('color')});if(!o)B().nodes.push(n)})
 if(!o){let z=Math.max(view.z,0.85);applyView({z,x:stage.clientWidth/2-n.x*z,y:stage.clientHeight/2-n.y*z})}
-},o?()=>{if(confirm('删除卡片及相关连线？'))finish(()=>{B().nodes.splice(B().nodes.indexOf(n),1);B().edges=B().edges.filter(e=>e.a!==n.id&&e.b!==n.id)})}:null,o?'<button type="button" class="on" title="保存并连线" id="connect">'+I('link')+'连线</button>':'')
-links(n).forEach(addLink)
+},o?()=>{if(confirm('删除卡片及相关连线？'))finish(()=>{detach([n]);B().nodes.splice(B().nodes.indexOf(n),1);B().edges=B().edges.filter(e=>e.a!==n.id&&e.b!==n.id)})}:null,o?'<button type="button" class="on" title="保存并连线" id="connect">'+I('link')+'连线</button>':'')
 if(o){
-let update=()=>$('preview').innerHTML=rich(['name','text','detail'].map(val).filter(Boolean).join('\n\n'))
+let update=()=>$('preview').innerHTML=rich(['name','text'].map(val).filter(Boolean).join('\n\n'))
 update();$('form').oninput=update
 $('connect').onclick=()=>{$('form').requestSubmit();if(!dlg.open){setMode('link');source=n.id;draw();tip('点选终点卡片')}}
 }
@@ -279,9 +384,8 @@ function theme(){
 }
 systemNight.onchange=theme;theme()
 function settings(){
- modal('设置','<label class="setting">外观<select id="theme">'+[['light','白天'],['dark','黑夜'],['auto','跟随系统']].map(([id,name])=>opt(id,name,prefs.theme)).join('')+'</select></label>'+[['grid','画布点阵'],['snap','拖动时吸附网格'],['large','放大卡片正文']].map(([id,name])=>'<label class="setting">'+name+'<input type="checkbox" id="'+id+'" '+(prefs[id]?'checked':'')+'></label>').join('')+'<label>当前项目 · '+esc(project().name)+'</label><div class="projectActions"><button type="button" id="exportProject">导出 JSON</button><button type="button" id="importProject">导入 JSON</button></div><input id="file" type="file" accept=".json,application/json" hidden><small>导入会新建独立项目。设置更改自动保存。</small>')
+ modal('设置','<label class="setting">外观<select id="theme">'+[['light','白天'],['dark','黑夜'],['auto','跟随系统']].map(([id,name])=>opt(id,name,prefs.theme)).join('')+'</select></label>'+[['grid','画布点阵'],['snap','拖动时吸附网格'],['large','放大卡片正文']].map(([id,name])=>'<label class="setting">'+name+'<input type="checkbox" id="'+id+'" '+(prefs[id]?'checked':'')+'></label>').join('')+'<button type="button" class="wide on" onclick="help()">'+I('help')+'使用教程</button><p><small>设置更改自动保存。</small></p>')
  $('form').onchange=e=>{if(e.target.id==='file')return;prefs[e.target.id]=e.target.type==='checkbox'?e.target.checked:e.target.value;library.settings=prefs;theme();save();lines()}
- bindFiles()
 }
 function files(){
  const list=library.projects.map(p=>'<button type="button" class="wide projectItem '+(p===project()?'on':'')+'" onclick="activate(\''+p.id+'\')">'+I('box')+'<span class="grow cut">'+esc(p.name)+'<small>'+p.data.boards.length+' 块白板 · '+p.data.roles.length+' 个角色</small></span>'+(p===project()?'当前':I('right'))+'</button>').join('')
@@ -304,8 +408,8 @@ function bindFiles(){
  let file=e.target.files[0];if(!file)return
  e.target.value=''
  try{
- let {projectName,current,folders,boards,roles}=JSON.parse(await file.text())
- let data={current,folders,boards,roles}
+ let {projectName,current,folders,boards,roles,texts=[]}=JSON.parse(await file.text())
+ let data={current,folders,boards,roles,texts}
  validate(data)
  if(dlg.open&&$('file')===e.target)addProject(typeof projectName==='string'&&projectName.trim()||file.name.replace(/\.json$/i,'')||'导入项目',data)
  }catch{err('无法读取，请选择由叙线导出的项目 JSON 文件。')}
@@ -322,6 +426,8 @@ check(typeof role==='boolean')
 let p=o.parent,seen=new Set()
 while(p){let f=d.folders.find(a=>a.id===p);check(f&&f.role===role&&!seen.has(p));seen.add(p);p=f.parent}
 }
+check(d.texts===undefined||Array.isArray(d.texts))
+for(let t of d.texts||[]){id(t);check(str(t.name)&&str(t.text))}
 for(let r of d.roles)check(str(r.text)&&color(r.color))
 for(let b of d.boards){
 check(Array.isArray(b.nodes)&&Array.isArray(b.edges))
@@ -330,7 +436,7 @@ for(let e of b.edges){id(e);check(str(e.text)&&[e.a,e.b].every(v=>b.nodes.some(n
 }
 }
 function backup(){if(window.Xuxian){Xuxian.exportJson(project().name,JSON.stringify({projectName:project().name,...db}));return}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({projectName:project().name,...db},null,2)],{type:'application/json'}));a.download=project().name.replace(/[\\/:*?"<>|]/g,'_')+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function help(){modal('白板操作','<p>点击卡片编辑，展开「详细剧情」补充长文。拖动卡片调整位置。点击底部的白板名称可跳转，左上角箭头可以返回。</p><p>'+I('hand')+' 拖动空白处平移，滚轮或双指缩放。点 '+I('fit')+' 查看全图。手机上可用左上角菜单打开目录。</p><p>'+I('link')+' 选择连线工具，依次点击两张卡片。点击线条或文字即可修改。点空白处退出连线。</p><p>角色池中新建角色后，在文本里输入 @人名 即可引用。点击带下划线的人名查看角色。输入 \\@ 可显示普通 @。</p><p>点击文件夹名称选中目录，新建内容默认放入该目录。点击根目录可取消选择。左下角可切换项目、导入或导出单个项目。</p><p>点击目录中的 ··· 可以重命名、移动或在文件夹内新建内容。Ctrl + Z 撤销，Ctrl + Y 重做。</p>')}
+function help(){modal('使用教程','<h3>编辑与移动</h3><p>点工具栏首个按钮，在编辑和仅移动之间切换。宽屏直接选择四种卡片，窄屏点「＋ 卡片」展开。编辑时点卡片修改，拖动卡片排版。</p><h3>详细剧情与白板链接</h3><p>长按卡片半秒或用鼠标右键，选择添加详细剧情或白板链接。每条链接可单独命名。点目标白板顶部的来源返回。保存剧情后点卡片右上角的文本按钮即可打开。</p><p>白板目录的「文本」文件夹收录所有长文，旁边的 ＋ 可新建独立文本。删除卡片时保留长文。</p><h3>画布与连线</h3><p>点击底部的白板名称可跳转，左上角箭头可以返回。</p><p>'+I('hand')+' 拖动空白处平移，滚轮或双指缩放。点 '+I('fit')+' 查看全图。手机上可用左上角菜单打开目录。</p><p>'+I('link')+' 选择连线工具，依次点击两张卡片。点击线条或文字即可修改。点空白处退出连线。</p><h3>角色与项目</h3><p>角色池中新建角色后，在文本里输入 @人名 即可引用。点击带下划线的人名查看角色。输入 \\@ 可显示普通 @。</p><p>点击文件夹名称选中目录，新建内容默认放入该目录。点击根目录可取消选择。左下角可切换项目、导入或导出单个项目。</p><p>点击目录中的 ··· 可以重命名、移动或在文件夹内新建内容。Ctrl + Z 撤销，Ctrl + Y 重做。</p><p>安卓请直接覆盖安装同签名新版。卸载、清除数据或换设备前请逐个导出。网页版请保留原浏览器和文件路径。</p>')}
 refresh()
 </script></body></html>
 
