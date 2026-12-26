@@ -1,0 +1,9 @@
+/build/
+/signing/
+*.idsig
+*.jks
+*.keystore
+*.png
+/qa/*
+!/qa/verify.cjs
+node_modules/
