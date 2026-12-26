@@ -17,7 +17,7 @@ body.plain #stage{background-image:none}body.large .node .body{font-size:18px}bo
 .tools .compact{display:none}.tools .create,.tools .toggle{width:auto;padding:0 11px;font-size:13px}
 #cardOptions{right:0;top:calc(100% + 8px);display:grid;grid-template-columns:1fr 1fr;width:205px}
 #cardOptions button{width:auto;height:44px}#cardOptions[hidden]{display:none}
-@container(max-width:345px){.tools .create{display:none}.tools .compact{display:inline-flex;width:auto;padding:0 12px}}
+@container(max-width:370px){.tools .create{display:none}.tools .compact{display:inline-flex;width:auto;padding:0 12px}}
 @media(max-width:760px){#cardOptions{top:auto;bottom:calc(100% + 8px)}}
 .detailBtn{position:absolute;right:-9px;top:-12px;background:var(--fill);border:1.5px solid var(--stroke);color:var(--ink);box-shadow:0 2px 4px #2222;border-radius:12px;width:38px;height:38px}.detailBtn:hover{background:var(--fill);filter:brightness(.95)}.hex .detailBtn{right:4px}.node{-webkit-touch-callout:none;-webkit-user-select:none}
 #texts{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.textItem small{display:block;font-weight:400}.textItem{height:auto!important;min-height:44px}
@@ -91,13 +91,19 @@ body.picking{cursor:grabbing;user-select:none}
 #form .destination .boardSelect:focus-visible,#form .folderSelect:focus-visible{outline:2px solid var(--red)}
 #form .dialogHead button{width:40px;height:40px}
 #form .editStrip button{min-height:38px}
+#projectSwitch{width:100%;padding:10px;border:1px solid var(--line);border-radius:12px}
+#projectSwitch [data-i=more]{padding:4px;display:flex}
+#zoomBar{transition:opacity .24s,visibility .24s}
+#zoomBar.idle{opacity:0;visibility:hidden;pointer-events:none}
+#zoomBar[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){#zoomBar{transition:none}}
 </style>
-<body><div id="app"><div id="shade" onclick="drawer(false)"></div><aside><div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#db5341"/><path d="M10 9v10q0 7 7 7h8M10 18h7q8 0 8-8" fill="none" stroke="white" stroke-width="2.5"/><g fill="white"><circle cx="10" cy="9" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="25" cy="26" r="3"/></g></svg>叙线<span class="grow"></span><button class="mobile" onclick="drawer(false)" data-i="close"></button></div><div id="tabs" class="tabs"></div><div id="bar" class="bar"></div><div id="tree" class="grow"></div><footer><button id="projectSwitch" onclick="files()" title="切换项目" class="grow" data-i="box"><span class="grow cut"><small>当前项目</small><strong class="cut" id="projectName"></strong></span></button><button title="项目导入导出" onclick="files()" data-i="more"></button><small id="saved"></small></footer></aside>
-<main><header id="head"></header><div id="incoming"></div><div id="stage" class="grow" tabindex="0"><div id="world"></div><div id="tools" class="dock tools"></div><div class="dock zoom"><button title="缩小" onclick="zoom(.83)" data-i="minus"></button><button id="percent" onclick="zoom(1/view.z)"></button><button title="放大" onclick="zoom(1.2)" data-i="plus"></button><hr><button title="适应画布" onclick="fit()" data-i="fit"></button></div><div class="dock help"><button title="操作说明" onclick="help()" data-i="help"></button></div><div id="tip"></div></div></main></div><dialog id="dlg"></dialog>
+<body><div id="app"><div id="shade" onclick="drawer(false)"></div><aside><div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#db5341"/><path d="M10 9v10q0 7 7 7h8M10 18h7q8 0 8-8" fill="none" stroke="white" stroke-width="2.5"/><g fill="white"><circle cx="10" cy="9" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="25" cy="26" r="3"/></g></svg>叙线<span class="grow"></span><button class="mobile" onclick="drawer(false)" data-i="close"></button></div><div id="tabs" class="tabs"></div><div id="bar" class="bar"></div><div id="tree" class="grow"></div><footer><button id="projectSwitch" onclick="files()" title="切换项目" class="grow" data-i="box"><span class="grow cut"><small>当前项目</small><strong class="cut" id="projectName"></strong></span><span data-i="more" aria-hidden="true"></span></button><small id="saved"></small></footer></aside>
+<main><header id="head"></header><div id="incoming"></div><div id="stage" class="grow" tabindex="0"><div id="world"></div><div id="tools" class="dock tools"></div><div id="zoomBar" class="dock zoom"><button title="缩小" onclick="zoom(.83)" data-i="minus"></button><button id="percent" onclick="zoom(1/view.z)"></button><button title="放大" onclick="zoom(1.2)" data-i="plus"></button><hr><button title="适应画布" onclick="fit()" data-i="fit"></button></div><div class="dock help"><button title="操作说明" onclick="help()" data-i="help"></button></div><div id="tip"></div></div></main></div><dialog id="dlg"></dialog>
 <script>
 'use strict'
 const $=id=>document.getElementById(id),stage=$('stage'),world=$('world'),dlg=$('dlg'),uid=()=>crypto.randomUUID?.()||Math.random().toString(36).slice(2),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
-const icons={search:"M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5",check:"M4 12l5 5L20 6",trash:"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",up:"M6 15l6-6 6 6",gear:"M10 2h4l.7 3 2 .9 2.7-1.3 2 3.5-2.3 2v3.8l2.3 2-2 3.5-2.7-1.3-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.3-2-3.5 2.3-2v-3.8l-2.3-2 2-3.5 2.7 1.3 2-.9z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",board:"M3 4h18v16H3zM3 10h18M10 10v10",people:"M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 6M17 14q5 1 4 7",folder:"M2 6q0-2 2-2h6l2 3h8q2 0 2 2v10H2z",newfolder:"M2 6V4h8l2 3h10v12H2zM9 13h6m-3-3v6",plus:"M5 12h14M12 5v14",minus:"M5 12h14",down:"M6 9l6 6 6-6",right:"M9 6l6 6-6 6",more:"M5 12h.1m6.9 0h.1m6.9 0h.1",box:"M3 4h18v5H3zM5 9v11h14V9M10 13h4",undo:"M9 4L3 10l6 6M3 10h11q7 0 7 9",redo:"M15 4l6 6-6 6m6-6H10q-7 0-7 9",pointer:"M4 3l6 18 3-8 8-3z",hand:"M7 13V6a1.6 1.6 0 0 1 3-1v6-8a1.6 1.6 0 0 1 3 0v8-7a1.6 1.6 0 0 1 3 0v8-5a1.6 1.6 0 0 1 3 0v8q0 7-7 7-4 0-6-4l-4-6q1-3 5 1",link:"M3 18h5q4 0 4-4v-4q0-4 4-4h5m-4-4 4 4-4 4",fit:"M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01",close:"M5 5l14 14M5 19L19 5",menu:"M3 5h18M3 12h18M3 19h18",flag:"M5 22V3q4-2 8 0t7 0v10q-4 2-8 0t-7 0",scene:"M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8h.2",hex:"M12 2l10 10-10 10L2 12zM12 8v5m0 3h.01",jump:"M5 19L19 5M7 5h12v12",note:"M4 3h16v18H4zM8 9h8m-8 5h5",back:"M21 12H3m7-7-7 7 7 7",copy:"M8 8h13v13H8zM4 16H3V3h13v1"}
+const icons={arrange:"M8 2h8v6H8zM12 8v4M5 16v-4h14v4M2 16h6v6H2zM16 16h6v6h-6z",search:"M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5",check:"M4 12l5 5L20 6",trash:"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",up:"M6 15l6-6 6 6",gear:"M10 2h4l.7 3 2 .9 2.7-1.3 2 3.5-2.3 2v3.8l2.3 2-2 3.5-2.7-1.3-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.3-2-3.5 2.3-2v-3.8l-2.3-2 2-3.5 2.7 1.3 2-.9z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",board:"M3 4h18v16H3zM3 10h18M10 10v10",people:"M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 6M17 14q5 1 4 7",folder:"M2 6q0-2 2-2h6l2 3h8q2 0 2 2v10H2z",newfolder:"M2 6V4h8l2 3h10v12H2zM9 13h6m-3-3v6",plus:"M5 12h14M12 5v14",minus:"M5 12h14",down:"M6 9l6 6 6-6",right:"M9 6l6 6-6 6",more:"M5 12h.1m6.9 0h.1m6.9 0h.1",box:"M3 4h18v5H3zM5 9v11h14V9M10 13h4",undo:"M9 4L3 10l6 6M3 10h11q7 0 7 9",redo:"M15 4l6 6-6 6m6-6H10q-7 0-7 9",pointer:"M4 3l6 18 3-8 8-3z",hand:"M7 13V6a1.6 1.6 0 0 1 3-1v6-8a1.6 1.6 0 0 1 3 0v8-7a1.6 1.6 0 0 1 3 0v8-5a1.6 1.6 0 0 1 3 0v8q0 7-7 7-4 0-6-4l-4-6q1-3 5 1",link:"M3 18h5q4 0 4-4v-4q0-4 4-4h5m-4-4 4 4-4 4",fit:"M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01",close:"M5 5l14 14M5 19L19 5",menu:"M3 5h18M3 12h18M3 19h18",flag:"M5 22V3q4-2 8 0t7 0v10q-4 2-8 0t-7 0",scene:"M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8h.2",hex:"M12 2l10 10-10 10L2 12zM12 8v5m0 3h.01",jump:"M5 19L19 5M7 5h12v12",note:"M4 3h16v18H4zM8 9h8m-8 5h5",back:"M21 12H3m7-7-7 7 7 7",copy:"M8 8h13v13H8zM4 16H3V3h13v1"}
 const I=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?3.5:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>',btn=(i,t,fn,c='',s='')=>'<button class="'+c+'" title="'+esc(t)+'" aria-label="'+esc(t)+'" onclick="'+fn+'">'+I(i)+s+'</button>'
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',I(e.dataset.i)))
 const colors=['#eee9ff #b7a5ef #674cb3','#ffe9ed #eda4b4 #b74263','#e4f1ff #96bbea #365fa7','#dff5ec #87cbb1 #21755c','#fff1ce #eab95e #946014','#ffeadb #eeab82 #ae5129','#f8f8fa #b5b6c0 #595968'],paint=i=>colors[i].split(' ').map((v,j)=>['--fill:','--stroke:','--ink:'][j]+v).join(';'),types={scene:'剧情',hex:'选择',pill:'起止',note:'备注'}
@@ -141,8 +147,16 @@ function save(){
 }
 function record(old=copy(db)){past.push(old);if(past.length>60)past.shift();future=[]}
 function change(fn){record();fn();refresh()}
-function historyStep(from,to){if(!from.length)return;to.push(copy(db));const before=db.current;db=from.pop();trail=before===db.current?trail.filter(id=>findBoard(id)):[];refresh()}
-function refresh(){tip();if(mode!=='hand')mode='pointer';source='';save();side();head();draw();if(!views[db.current])fit();else applyView(views[db.current])}
+const layoutViews=new WeakMap()
+function historyStep(from,to){
+ if(!from.length)return
+ const next=from.pop(),prior=copy(db),restore=layoutViews.get(next)
+ if(restore){layoutViews.set(prior,{...view});views[next.current]=restore}
+ to.push(prior)
+ const before=db.current;db=next;trail=before===db.current?trail.filter(id=>findBoard(id)):[]
+ refresh()
+}
+function refresh(){wakeZoom();tip();if(mode!=='hand')mode='pointer';source='';save();side();head();draw();if(!views[db.current])fit();else applyView(views[db.current])}
 function drawer(v){document.body.classList.toggle('open',v)}
 function followLink(id){
  if(!findBoard(id)||id===db.current)return
@@ -470,7 +484,7 @@ function showPicker(trigger,title,placeholder,entries,current,name,label,choose)
   }
   if(!results.children.length)results.innerHTML='<div class="searchEmpty">没有匹配项，请换个关键词</div>'
  }
- search.oninput=show;show()
+ search.oninput=show;show();slideIn(dlg)
  picker.onkeydown=e=>{
   if(e.isComposing)return
   if(e.key==='Enter'&&e.target===search){e.preventDefault();results.querySelector('button')?.click()}
@@ -511,11 +525,102 @@ applyView({x:x-(left+right)/2*z,y:y+(innerWidth>760?17:-10)-(top+bottom)/2*z,z})
 }
 function zoom(k,x=stage.clientWidth/2,y=stage.clientHeight/2,v=view){let z=Math.min(3,Math.max(.04,v.z*k));applyView({x:x-(x-v.x)*z/v.z,y:y-(y-v.y)*z/v.z,z})}
 
+
+// Pack connected components separately. Each edge prefers its target in a lower layer.
+function arrangeBoard(){
+ const {nodes,edges}=B()
+ if(mode==='hand')return
+ if(nodes.length<2){fit();tip(nodes.length?'已居中显示':'请先添加卡片');return}
+ const map=new Map(nodes.map(n=>{
+  const el=$('n-'+n.id)
+  return [n.id,{n,w:el.offsetWidth+24,h:el.offsetHeight+26,parents:[],children:[],level:0,gap:55}]
+ }))
+ const heights=new Map([...world.querySelectorAll('.edge')].map(el=>[el.dataset.edge,el.offsetHeight]))
+ for(const e of edges){
+  const a=map.get(e.a),b=map.get(e.b)
+  a.children.push(b);b.parents.push(a)
+  a.gap=Math.max(a.gap,(heights.get(e.id)||0)+46)
+ }
+ const groups=[],seen=new Set()
+ for(const root of map.values()){
+  if(seen.has(root))continue
+  const group=[root];seen.add(root)
+  for(const a of group)for(const b of [...a.children,...a.parents]){
+   if(!seen.has(b)){seen.add(b);group.push(b)}
+  }
+  groups.push(group)
+ }
+ const blocks=groups.map(group=>{
+  const pending=new Set(group),queue=[],rows=[]
+  for(const a of group){a.wait=a.parents.length;if(!a.wait)queue.push(a)}
+  let i=0
+  while(pending.size){
+   // Break a cycle only for placement. Never remove the underlying link.
+   if(i===queue.length){
+    let start
+    for(const a of pending)if(!start||a.wait<start.wait)start=a
+    queue.push(start)
+   }
+   const a=queue[i++]
+   pending.delete(a)
+   ;(rows[a.level]??=[]).push(a)
+   for(const b of a.children)if(pending.has(b)){
+    b.level=Math.max(b.level,a.level+1)
+    if(--b.wait===0)queue.push(b)
+   }
+  }
+  let width=0,height=0
+  for(const row of rows){
+   function center(a){
+    const inputs=a.parents.filter(b=>b.level<a.level)
+    return inputs.length?inputs.reduce((sum,b)=>sum+b.x,0)/inputs.length:a.n.x
+   }
+   row.sort((a,b)=>center(a)-center(b)||a.n.x-b.n.x)
+   const span=row.reduce((sum,a)=>sum+a.w+76,-76)
+   const h=Math.max(...row.map(a=>a.h))
+   width=Math.max(width,span)
+   let x=-span/2
+   for(const a of row){a.x=x+a.w/2;a.y=height+h/2;x+=a.w+76}
+   height+=h+(row===rows.at(-1)?0:Math.max(...row.map(a=>a.gap)))
+  }
+  return {group,width,height}
+ })
+ const area=blocks.reduce((sum,b)=>sum+(b.width+76)*(b.height+70),0)
+ const ratio=stage.clientWidth/Math.max(240,stage.clientHeight-150)
+ const limit=Math.max(...blocks.map(b=>b.width),Math.sqrt(area*ratio))
+ let x=0,y=0,rowHeight=0
+ for(const block of blocks){
+  if(x&&x+block.width>limit){x=0;y+=rowHeight+70;rowHeight=0}
+  for(const a of block.group){a.x+=x+block.width/2;a.y+=y}
+  rowHeight=Math.max(rowHeight,block.height)
+  x+=block.width+76
+ }
+ const before=copy(db)
+ layoutViews.set(before,{...view});record(before)
+ for(const a of map.values()){a.n.x=Math.round(a.x);a.n.y=Math.round(a.y)}
+ refresh();fit();tip('已整理 '+nodes.length+' 张卡片，可撤销')
+}
+
+let zoomTimer
+function wakeZoom(){
+ const bar=$('zoomBar')
+ clearTimeout(zoomTimer)
+ bar.hidden=!!prefs.hideZoom
+ if(bar.hidden)return
+ bar.classList.remove('idle')
+ zoomTimer=setTimeout(()=>{
+  if(!bar.matches(':focus-within')||!document.activeElement.matches(':focus-visible'))bar.classList.add('idle')
+ },5000)
+}
+stage.addEventListener('pointerdown',wakeZoom,true)
+stage.addEventListener('pointermove',wakeZoom,{passive:true})
+stage.addEventListener('wheel',wakeZoom,{passive:true})
+$('zoomBar').addEventListener('focusout',wakeZoom)
 function tools(){
  const locked=mode==='hand'
  const choices=Object.entries(types).map(([k,t])=>btn(k==='pill'?'flag':k,'添加'+t+'卡片',"createCard('"+k+"')",'create')).join('')
  $('tools').innerHTML=btn(locked?'hand':'pointer',locked?'开启编辑':'关闭编辑',"setMode(mode==='hand'?'pointer':'hand')",'toggle '+(locked?'':'on'))+
- btn('link','连接卡片',"setMode(mode==='link'?'pointer':'link')",mode==='link'?'on':'')+'<hr>'+choices+
+ btn('link','连接卡片',"setMode(mode==='link'?'pointer':'link')",mode==='link'?'on':'')+btn('arrange','自动整理白板','arrangeBoard()')+'<hr>'+choices+
  btn('plus','添加卡片',"$('cardOptions').hidden=!$('cardOptions').hidden",'compact')+
  '<div hidden class="dock" id="cardOptions">'+choices.replaceAll('class="create"','class="choice"')+'</div>'
  $('tools').querySelectorAll('button:not(.toggle)').forEach(el=>el.disabled=locked)
@@ -582,19 +687,49 @@ if(t.story)writeText(d.n,B());else if(t.role)profile(t.role);else if(t.to)follow
 stage.addEventListener('wheel',e=>{if(e.target.closest('.dock'))return;e.preventDefault();let p=pos(e);zoom(Math.exp(-e.deltaY*.0015),p.x,p.y)},{passive:false})
 window.onresize=()=>{if(!dlg.open){tools();fit()}}
 document.onkeydown=e=>{if(dlg.open)return;if(e.key==='Escape'){cancelPick();hideFloat();drawer(false);if(mode!=='hand')setMode('pointer')}if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();e.shiftKey||e.key==='y'?historyStep(future,past):historyStep(past,future)}}
+
+function slideIn(panel){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ panel.getAnimations().forEach(a=>a.cancel())
+ panel.animate([{transform:'translateY('+(innerWidth<=760?'100%':'48px')+')',opacity:.35},{transform:'translateY(0)',opacity:1}],{duration:230,easing:'cubic-bezier(.2,.75,.25,1)'})
+}
+function draftState(form){
+ return JSON.stringify([...form.querySelectorAll('.modalContent input,.modalContent textarea,.modalContent select,.destination')].map(e=>e.dataset.to??e.value))
+}
+function dismissPanel(panel=dlg){
+ if(panel===dlg){
+  if($('boardPicker')){closePicker();return}
+  const form=$('form')
+  if(form.initial!==undefined&&form.initial!==draftState(form)&&!confirm('放弃未保存的修改？'))return
+ }
+ panel.close()
+}
+function backdropClose(panel){
+ let outside=false
+ function isOutside(e){
+  const r=panel.getBoundingClientRect()
+  return e.target===panel&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)
+ }
+ panel.onpointerdown=e=>{outside=isOutside(e)}
+ panel.addEventListener('click',e=>{if(outside&&isOutside(e))dismissPanel(panel);outside=false})
+}
+backdropClose(dlg)
 function modal(title,html,ok,del,extra=''){
 
 const icon=html.includes('id="detail"')?'note':title.includes('项目')?'box':title.includes('角色')?'people':title.includes('文件夹')?'folder':title.includes('链接')?'jump':title.includes('连线')||title==='连接卡片'?'link':title==='设置'?'gear':title==='使用教程'?'help':'board'
 dlg.classList.toggle('writing',html.includes('id="detail"'))
-dlg.innerHTML='<form id="form"><div class="dialogHead"><span class="dialogIcon">'+I(icon)+'</span><h2 class="grow cut" id="modalTitle">'+esc(title)+'</h2><button type="button" id="closeDialog" aria-label="关闭">'+I('close')+'</button></div><div class="modalContent">'+html+'</div><div id="err" role="alert" class="danger"></div>'+(ok?'<div class="actions">'+(del?'<button type="button" id="del" class="danger" aria-label="删除" title="删除">'+I('trash')+'</button>':'')+extra+'<span class="grow"></span><button type="button" onclick="dlg.close()">取消</button><button class="primary" type="submit">保存</button></div>':'')+'</form>'
+dlg.innerHTML='<form id="form"><div class="dialogHead"><span class="dialogIcon">'+I(icon)+'</span><h2 class="grow cut" id="modalTitle">'+esc(title)+'</h2><button type="button" id="closeDialog" aria-label="关闭">'+I('close')+'</button></div><div class="modalContent">'+html+'</div><div id="err" role="alert" class="danger"></div>'+(ok?'<div class="actions">'+(del?'<button type="button" id="del" class="danger" aria-label="删除" title="删除">'+I('trash')+'</button>':'')+extra+'<span class="grow"></span><button type="button" onclick="dismissPanel()">取消</button><button class="primary" type="submit">保存</button></div>':'')+'</form>'
 dlg.setAttribute('aria-labelledby','modalTitle')
-$('closeDialog').onclick=()=>{if($('boardPicker'))closePicker();else dlg.close()}
-dlg.oncancel=e=>{if($('boardPicker')){e.preventDefault();closePicker()}}
+$('closeDialog').onclick=()=>dismissPanel()
+dlg.oncancel=e=>{e.preventDefault();dismissPanel()}
 $('form').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'&&ok&&!$('boardPicker')){e.preventDefault();$('form').requestSubmit()}}
 $('form').onsubmit=e=>{e.preventDefault();if(ok)ok()}
 if(del)$('del').onclick=del
 dlg.querySelectorAll('#parent,#docParent').forEach(folderControl)
 if(!dlg.open)dlg.showModal();dlg.scrollTop=0
+slideIn(dlg)
+const form=$('form')
+if(ok)queueMicrotask(()=>{if(form.isConnected)form.initial=draftState(form)})
 dlg.querySelectorAll('.refs').forEach(el=>{
 let list=document.createElement('div');list.className='suggest';el.after(list)
 el.oninput=el.onclick=()=>{
@@ -649,7 +784,7 @@ if(!id)return
 if($('preview')){
 let r=db.roles.find(a=>a.id===id),pop=document.createElement('dialog')
 pop.innerHTML='<div class="bar"><h2 class="grow cut">'+esc(r.name)+'</h2><button>'+I('close')+'</button></div><div class="body preview">'+esc(r.text||'暂未填写角色信息')+'</div>'
-document.body.append(pop);pop.querySelector('.preview').innerHTML=rich(r.text||'暂未填写角色信息');pop.querySelector('button').onclick=()=>pop.close();pop.onclose=()=>pop.remove();pop.showModal()
+document.body.append(pop);pop.querySelector('.preview').innerHTML=rich(r.text||'暂未填写角色信息');pop.querySelector('button').onclick=()=>pop.close();pop.onclose=()=>pop.remove();backdropClose(pop);pop.showModal();slideIn(pop)
 }else profile(id)
 })
 function editEdge(o,a,b){
@@ -703,11 +838,11 @@ let prefs=library.settings||{theme:'light',grid:true,large:false,snap:false}
 function theme(){
  document.body.classList.toggle('dark',prefs.theme==='dark'||prefs.theme==='auto'&&systemNight.matches)
  document.body.classList.toggle('plain',!prefs.grid)
- document.body.classList.toggle('large',prefs.large)
+ document.body.classList.toggle('large',prefs.large);wakeZoom()
 }
 systemNight.onchange=theme;theme()
 function settings(){
- modal('设置','<label class="setting">外观<select id="theme">'+[['light','白天'],['dark','黑夜'],['auto','跟随系统']].map(([id,name])=>opt(id,name,prefs.theme)).join('')+'</select></label>'+[['grid','画布点阵'],['snap','拖动时吸附网格'],['large','放大卡片正文']].map(([id,name])=>'<label class="setting">'+name+'<input type="checkbox" id="'+id+'" '+(prefs[id]?'checked':'')+'></label>').join('')+'<button type="button" class="wide on" onclick="help()">'+I('help')+'使用教程</button><p><small>设置更改自动保存。</small></p>')
+ modal('设置','<label class="setting">外观<select id="theme">'+[['light','白天'],['dark','黑夜'],['auto','跟随系统']].map(([id,name])=>opt(id,name,prefs.theme)).join('')+'</select></label>'+[['grid','画布点阵'],['snap','拖动时吸附网格'],['large','放大卡片正文'],['hideZoom','完全隐藏缩放窗']].map(([id,name])=>'<label class="setting">'+name+'<input type="checkbox" id="'+id+'" '+(prefs[id]?'checked':'')+'></label>').join('')+'<button type="button" class="wide on" onclick="help()">'+I('help')+'使用教程</button><p><small>设置更改自动保存。</small></p>')
  $('form').onchange=e=>{if(e.target.id==='file')return;prefs[e.target.id]=e.target.type==='checkbox'?e.target.checked:e.target.value;library.settings=prefs;theme();save();lines()}
 }
 
@@ -790,7 +925,7 @@ for(let e of b.edges){id(e);check(str(e.text)&&[e.a,e.b].every(v=>b.nodes.some(n
 }
 }
 function backup(chosen=project()){if(window.Xuxian){Xuxian.exportJson(chosen.name,JSON.stringify({projectName:chosen.name,...chosen.data}));return}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({projectName:chosen.name,...chosen.data},null,2)],{type:'application/json'}));a.download=chosen.name.replace(/[\\/:*?"<>|]/g,'_')+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function help(){modal('使用教程','<h3>编辑与移动</h3><p>点工具栏首个图标，在 '+I('pointer')+' 编辑和 '+I('hand')+' 仅移动之间切换。宽屏四个图标依次为 '+I('scene')+' 剧情、'+I('hex')+' 选择、'+I('flag')+' 起止、'+I('note')+' 备注。窄屏点 '+I('plus')+' 展开。卡片形状在创建时确定。点卡片可修改标题、正文和颜色，拖动卡片排版。编辑卡片或长文时可切换预览，电脑端可按 Ctrl + S 保存。</p><h3>详细剧情与白板链接</h3><p>编辑模式下长按卡片半秒或右键点击，浮动工具栏中点 '+I('note')+' 编辑详细剧情，点 '+I('jump')+' 添加或修改白板链接。点别处即可收起。在目标白板列表里可搜索白板名或文件夹名，每条链接可单独命名。点目标白板顶部的来源返回。保存剧情后点卡片右上角的文本按钮即可打开。</p><p>打开「文本」标签，在「我的文本」下可新建文件夹或独立文本。选中文件夹后，新内容默认归入该目录。点文本或 ··· 修改标题和所在文件夹。删除卡片时保留长文。</p><h3>从目录拖到卡片</h3><p>在编辑模式下，按住目录里的文本或其他白板名称约半秒，等标签浮起，再拖到高亮的卡片上松开。手机目录会暂时隐藏，拖到空白处可取消。</p><p>拖入白板会添加跳转。拖入文本会关联同一份原文，修改后所有关联卡片同步更新。替换前会询问，旧文仍保存在文本目录。点卡片右上角的文本图标可以解除关联。</p><h3>画布与连线</h3><p>点击卡片底部的链接或白板顶部的来源按钮会记录跳转。点左上角箭头逐层返回，返回到起点后箭头隐藏。从目录手动选择白板会清空返回记录。</p><p>'+I('hand')+' 拖动空白处平移，滚轮或双指缩放。点 '+I('fit')+' 查看全图。手机上可用左上角菜单打开目录。</p><p>'+I('link')+' 选择连线工具，依次点击两张卡片。点击线条或文字即可修改。点空白处退出连线。</p><h3>角色与项目</h3><p>角色池中新建角色后，在文本里输入 @人名 即可引用。点击带下划线的人名查看角色。输入 \\@ 可显示普通 @。</p><p>点击文件夹名称选中目录，新建内容默认放入该目录。点击根目录可取消选择。点击左下角项目名称，先点选项目，再点「切换」打开。重命名、删除、导入与导出均针对选中项。导入时也可另存为新项目。</p><p>点击目录中的 ··· 可以重命名、移动或在文件夹内新建内容。Ctrl + Z 撤销，Ctrl + Y 重做。</p><p>安卓请直接覆盖安装同签名新版。卸载、清除数据或换设备前请逐个导出。网页版请保留原浏览器和文件路径。</p>')}
+function help(){modal('使用教程','<h3>编辑与移动</h3><p>点工具栏首个图标，在 '+I('pointer')+' 编辑和 '+I('hand')+' 仅移动之间切换。宽屏四个图标依次为 '+I('scene')+' 剧情、'+I('hex')+' 选择、'+I('flag')+' 起止、'+I('note')+' 备注。窄屏点 '+I('plus')+' 展开。卡片形状在创建时确定。点卡片可修改标题、正文和颜色，拖动卡片排版。编辑卡片或长文时可切换预览，电脑端可按 Ctrl + S 保存。</p><h3>详细剧情与白板链接</h3><p>编辑模式下长按卡片半秒或右键点击，浮动工具栏中点 '+I('note')+' 编辑详细剧情，点 '+I('jump')+' 添加或修改白板链接。点别处即可收起。在目标白板列表里可搜索白板名或文件夹名，每条链接可单独命名。点目标白板顶部的来源返回。保存剧情后点卡片右上角的文本按钮即可打开。</p><p>打开「文本」标签，在「我的文本」下可新建文件夹或独立文本。选中文件夹后，新内容默认归入该目录。点文本或 ··· 修改标题和所在文件夹。删除卡片时保留长文。</p><h3>从目录拖到卡片</h3><p>在编辑模式下，按住目录里的文本或其他白板名称约半秒，等标签浮起，再拖到高亮的卡片上松开。手机目录会暂时隐藏，拖到空白处可取消。</p><p>拖入白板会添加跳转。拖入文本会关联同一份原文，修改后所有关联卡片同步更新。替换前会询问，旧文仍保存在文本目录。点卡片右上角的文本图标可以解除关联。</p><h3>画布与连线</h3><p>点 '+I('arrange')+' 自动整理当前白板，剧情按连线方向从上往下排列，分支并排显示。点撤销可恢复原布局。点击弹窗外的空白处可关闭当前页面。</p><p>点击卡片底部的链接或白板顶部的来源按钮会记录跳转。点左上角箭头逐层返回，返回到起点后箭头隐藏。从目录手动选择白板会清空返回记录。</p><p>'+I('hand')+' 拖动空白处平移，滚轮或双指缩放。点 '+I('fit')+' 查看全图。缩放窗闲置 5 秒会隐藏，触碰画布或移动鼠标即可重新显示。设置中可完全隐藏缩放窗，双指和滚轮缩放仍可用。手机上可用左上角菜单打开目录。</p><p>'+I('link')+' 选择连线工具，依次点击两张卡片。点击线条或文字即可修改。点空白处退出连线。</p><h3>角色与项目</h3><p>角色池中新建角色后，在文本里输入 @人名 即可引用。点击带下划线的人名查看角色。输入 \\@ 可显示普通 @。</p><p>点击文件夹名称选中目录，新建内容默认放入该目录。点击根目录可取消选择。点击左下角项目按钮，先点选项目，再点「切换」打开。重命名、删除、导入与导出均针对选中项。导入时也可另存为新项目。</p><p>点击目录中的 ··· 可以重命名、移动或在文件夹内新建内容。Ctrl + Z 撤销，Ctrl + Y 重做。</p><p>安卓请直接覆盖安装同签名新版。卸载、清除数据或换设备前请逐个导出。网页版请保留原浏览器和文件路径。</p>')}
 refresh()
 </script></body></html>
 

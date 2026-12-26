@@ -89,6 +89,6 @@ public class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{let d=[...document.querySelectorAll('dialog[open]')].pop();if(d===dlg&&$('boardPicker'))closePicker();else if(d)d.close();else if($('cardFloat'))hideFloat();else if(pick)cancelPick();else if(document.body.classList.contains('open'))drawer(false);else if(!$('cardOptions').hidden)$('cardOptions').hidden=true;else if(mode==='link')setMode('pointer');else return false;return true})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
+        web.evaluateJavascript("(()=>{let d=[...document.querySelectorAll('dialog[open]')].pop();if(d)dismissPanel(d);else if($('cardFloat'))hideFloat();else if(pick)cancelPick();else if(document.body.classList.contains('open'))drawer(false);else if(!$('cardOptions').hidden)$('cardOptions').hidden=true;else if(mode==='link')setMode('pointer');else return false;return true})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
     }
 }
