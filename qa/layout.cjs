@@ -10,6 +10,17 @@ try{await Promise.all([true,false].map(async mobile=>{
  const blank=async()=>{await p.waitForTimeout(300);if(mobile)await p.touchscreen.tap(15,15);else await p.mouse.click(15,15)}
  await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
  assert.equal(await p.locator('footer button').count(),1)
+ assert.equal(await p.locator('[title=自动整理白板]').count(),1)
+ assert.equal(await p.locator('#head [title=自动整理白板] + [title=撤销]').count(),1)
+ await hit('.toggle');assert(await p.isDisabled('[title=自动整理白板]'))
+ await hit('.toggle');assert(await p.isEnabled('[title=自动整理白板]'))
+ if(mobile){
+  await p.setViewportSize({width:320,height:740})
+  await hit('.jump')
+  assert(await p.evaluate(()=>{const h=document.getElementById('head');return h.scrollWidth<=h.clientWidth&&h.querySelector('b').offsetWidth>=55}))
+  await hit('[title=返回上一块白板]')
+  await p.setViewportSize({width:390,height:844})
+ }
  await p.waitForTimeout(5500)
  assert(!await p.isVisible('#zoomBar'))
  if(mobile)await p.touchscreen.tap(28,214);else await p.mouse.move(510,410)
@@ -82,8 +93,7 @@ try{await Promise.all([true,false].map(async mobile=>{
  assert.deepEqual(runChecks.untouched,[[-646.75,-83.5],[970,430],[15,11]])
  assert.deepEqual(runChecks.roots[1],[-740.25,127.5]);assert.deepEqual(runChecks.roots[2],[712,921]);assert.deepEqual(runChecks.roots[4],[19,-377])
  for(const key of ['noOp','nearby','groups','stable','cycles','noOverlap'])assert.equal(runChecks[key],true,key)
- console.log('1.6 verified',mobile)
+ console.log('1.7 verified',mobile)
 
 }))}finally{await browser.close()}
 })()
-
